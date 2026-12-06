@@ -1,2 +1,0 @@
-# scripts
-BCNK scripts
