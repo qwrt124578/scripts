@@ -1,27 +1,12 @@
---[[
-===========================================================================
-  BCNK · DooRs
-  界面：灵动岛控制台（iOS Dynamic Island 风格）
-  结构：Environment 兼容层 / ESP 渲染库 / 功能载荷 / 灵动岛 UI
-        已剥离原框架壳（UI 库、存档、主题、信息页、混淆块）
-===========================================================================
-]]
-
 local IslandAPI = (function()
-
--- BCNK 品牌（构建时注入）
 local BCNK_BRAND_TITLE = "BCNK"
 local BCNK_BRAND_SUB = "DooRs"
-
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
-
 local LocalPlayer = Players.LocalPlayer
 local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
-
---==================== 外观常量 ====================
 local S = {
 	CompactSize = Vector2.new(190, 32),
 	ExpandedSize = Vector2.new(300, 66),
@@ -31,7 +16,6 @@ local S = {
 	LoaderH = 230,
 	CornerRadius = 38,
 	TopOffset = 10,
-
 	IslandColor = Color3.new(0, 0, 0),
 	PanelColor = Color3.fromRGB(16, 17, 22),
 	RowColor = Color3.fromRGB(12, 13, 18),
@@ -40,11 +24,9 @@ local S = {
 	Accent = Color3.fromRGB(124, 58, 237),
 	AccentBlue = Color3.fromRGB(37, 99, 235),
 	Green = Color3.fromRGB(34, 197, 94),
-
 	Ease = Enum.EasingStyle.Quint,
 	Duration = 0.38,
 }
-
 local IMAGES = {
 	Loader = "https://raw.githubusercontent.com/951357nvjn/background/refs/heads/main/1.jpg",
 	PanelPool = {
@@ -53,10 +35,7 @@ local IMAGES = {
 		"https://raw.githubusercontent.com/951357nvjn/background/refs/heads/main/4.jpg",
 	},
 }
-
 local FALLBACK_ASSET = "rbxassetid://10292092406"
-
---==================== 清理旧实例 ====================
 for _, guiObj in ipairs(PlayerGui:GetChildren()) do
 	if guiObj:IsA("ScreenGui") then
 		local n = guiObj.Name
@@ -66,8 +45,6 @@ for _, guiObj in ipairs(PlayerGui:GetChildren()) do
 		end
 	end
 end
-
---==================== 图片资源（下载失败回退内置） ====================
 local function resolveImageAsset(url, key)
 	local assetApi = getcustomasset or getsynasset
 	if not (makefolder and writefile and assetApi) then
@@ -75,14 +52,12 @@ local function resolveImageAsset(url, key)
 	end
 	local dir = "BNCK"
 	local path = dir .. "/" .. key .. ".png"
-
 	local okFolder = pcall(function()
 		if not isfolder(dir) then
 			makefolder(dir)
 		end
 	end)
 	if not okFolder then return FALLBACK_ASSET end
-
 	if not isfile(path) then
 		local okHttp, body = pcall(function() return game:HttpGet(url) end)
 		if not okHttp or typeof(body) ~= "string" or #body < 100 then
@@ -92,29 +67,24 @@ local function resolveImageAsset(url, key)
 			return FALLBACK_ASSET
 		end
 	end
-
 	local okAsset, asset = pcall(assetApi, path)
 	if okAsset and typeof(asset) == "string" and asset ~= "" then
 		return asset
 	end
 	return FALLBACK_ASSET
 end
-
---==================== 基础构造helper ====================
 local function corner(parent, radius)
 	local c = Instance.new("UICorner")
 	c.CornerRadius = UDim.new(radius or 0, radius == nil and 0 or 10)
 	c.Parent = parent
 	return c
 end
-
 local function roundCorner(parent, px)
 	local c = Instance.new("UICorner")
 	c.CornerRadius = UDim.new(0, px or 10)
 	c.Parent = parent
 	return c
 end
-
 local function label(parent, opts)
 	opts = opts or {}
 	local l = Instance.new("TextLabel")
@@ -134,8 +104,6 @@ local function label(parent, opts)
 	l.Parent = parent
 	return l
 end
-
---==================== Gui 骨架 ====================
 local gui = Instance.new("ScreenGui")
 gui.Name = "BCNK_Island"
 gui.ResetOnSpawn = false
@@ -143,8 +111,6 @@ gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.IgnoreGuiInset = true
 gui.DisplayOrder = 999
 gui.Parent = PlayerGui
-
---==================== 时钟胶囊 ====================
 local island = Instance.new("Frame")
 island.Name = "Island"
 island.Visible = false
@@ -158,11 +124,9 @@ island.Active = false
 island.ZIndex = 10
 island.Parent = gui
 roundCorner(island, S.CornerRadius)
-
 local islandScale = Instance.new("UIScale")
 islandScale.Scale = 1
 islandScale.Parent = island
-
 local leading = Instance.new("Frame")
 leading.Name = "Leading"
 leading.BackgroundTransparency = 1
@@ -170,13 +134,11 @@ leading.AnchorPoint = Vector2.new(0, 0.5)
 leading.Position = UDim2.new(0, 14, 0.5, 0)
 leading.Size = UDim2.new(0, 70, 0, 22)
 leading.Parent = island
-
 local leadingTitle = label(leading, {
 	text = "00:00",
 	font = Enum.Font.GothamSemibold,
 	textSize = 13,
 })
-
 local camera = Instance.new("Frame")
 camera.Name = "Camera"
 camera.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -186,7 +148,6 @@ camera.BackgroundColor3 = Color3.fromRGB(28, 8, 20)
 camera.BorderSizePixel = 0
 camera.Parent = island
 Instance.new("UICorner", camera).CornerRadius = UDim.new(1, 0)
-
 local lens = Instance.new("Frame")
 lens.AnchorPoint = Vector2.new(1, 0.5)
 lens.Position = UDim2.new(1, -10, 0.5, 0)
@@ -195,14 +156,12 @@ lens.BackgroundColor3 = Color3.fromRGB(16, 22, 34)
 lens.BorderSizePixel = 0
 lens.Parent = camera
 Instance.new("UICorner", lens).CornerRadius = UDim.new(1, 0)
-
 local lensGlint = Instance.new("Frame")
 lensGlint.AnchorPoint = Vector2.new(0.35, 0.3)
 lensGlint.Size = UDim2.new(0, 2, 0, 2)
 lensGlint.BackgroundColor3 = Color3.fromRGB(112, 154, 214)
 lensGlint.BorderSizePixel = 0
 lensGlint.Parent = lens
-
 local trailing = Instance.new("Frame")
 trailing.Name = "Trailing"
 trailing.BackgroundTransparency = 1
@@ -210,14 +169,12 @@ trailing.AnchorPoint = Vector2.new(1, 0.5)
 trailing.Position = UDim2.new(1, -14, 0.5, 0)
 trailing.Size = UDim2.new(0, 58, 0, 22)
 trailing.Parent = island
-
 local trailingTitle = label(trailing, {
 	text = BCNK_BRAND_TITLE,
 	font = Enum.Font.GothamBold,
 	textSize = 14,
 	align = Enum.TextXAlignment.Right,
 })
-
 local expandedRoot = Instance.new("Frame")
 expandedRoot.Name = "Expanded"
 expandedRoot.BackgroundTransparency = 1
@@ -225,14 +182,12 @@ expandedRoot.Position = UDim2.new(0, 22, 0, 18)
 expandedRoot.Size = UDim2.new(1, -44, 1, -36)
 expandedRoot.Visible = false
 expandedRoot.Parent = island
-
 local expTitle = label(expandedRoot, {
 	text = BCNK_BRAND_TITLE,
 	font = Enum.Font.GothamSemibold,
 	textSize = 16,
 	size = UDim2.new(1, 0, 0, 22),
 })
-
 local expSubtitle = label(expandedRoot, {
 	text = "",
 	font = Enum.Font.Gotham,
@@ -241,8 +196,6 @@ local expSubtitle = label(expandedRoot, {
 	size = UDim2.new(1, 0, 0, 18),
 	pos = UDim2.new(0, 0, 0, 28),
 })
-
---==================== 加载卡 ====================
 local loader = Instance.new("Frame")
 loader.Name = "Loader"
 loader.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -254,11 +207,9 @@ loader.ClipsDescendants = true
 loader.Visible = false
 loader.Parent = gui
 roundCorner(loader, 26)
-
 local loaderScale = Instance.new("UIScale")
 loaderScale.Scale = 1
 loaderScale.Parent = loader
-
 local loaderBg = Instance.new("ImageLabel")
 loaderBg.Name = "Background"
 loaderBg.Size = UDim2.new(1, 0, 1, 0)
@@ -268,7 +219,6 @@ loaderBg.ScaleType = Enum.ScaleType.Crop
 loaderBg.ZIndex = 0
 loaderBg.Parent = loader
 roundCorner(loaderBg, 26)
-
 local loaderShade = Instance.new("Frame")
 loaderShade.Size = UDim2.new(1, 0, 1, 0)
 loaderShade.BackgroundColor3 = Color3.fromRGB(8, 9, 13)
@@ -277,13 +227,11 @@ loaderShade.BorderSizePixel = 0
 loaderShade.ZIndex = 1
 loaderShade.Parent = loader
 roundCorner(loaderShade, 26)
-
 local loaderStroke = Instance.new("UIStroke")
 loaderStroke.Color = Color3.fromRGB(48, 49, 58)
 loaderStroke.Thickness = 0
 loaderStroke.Transparency = 1
 loaderStroke.Parent = loader
-
 local loaderTitle = label(loader, {
 	text = BCNK_BRAND_TITLE,
 	font = Enum.Font.GothamBold,
@@ -292,7 +240,6 @@ local loaderTitle = label(loader, {
 	pos = UDim2.new(0, 28, 0, 26),
 	stroke = 1,
 })
-
 local loaderSubtitle = label(loader, {
 	text = BCNK_BRAND_SUB,
 	font = Enum.Font.Gotham,
@@ -302,7 +249,6 @@ local loaderSubtitle = label(loader, {
 	pos = UDim2.new(0, 28, 0, 60),
 	stroke = 1,
 })
-
 local loaderStatus = label(loader, {
 	text = "正在加载...",
 	font = Enum.Font.GothamMedium,
@@ -311,7 +257,6 @@ local loaderStatus = label(loader, {
 	pos = UDim2.new(0, 28, 0, 112),
 	stroke = 1,
 })
-
 local loaderPercent = label(loader, {
 	text = "0%",
 	font = Enum.Font.GothamBold,
@@ -321,7 +266,6 @@ local loaderPercent = label(loader, {
 	pos = UDim2.new(1, -88, 0, 112),
 	stroke = 1,
 })
-
 local loaderTrack = Instance.new("Frame")
 loaderTrack.Position = UDim2.new(0, 28, 0, 148)
 loaderTrack.Size = UDim2.new(1, -56, 0, 6)
@@ -330,14 +274,12 @@ loaderTrack.BorderSizePixel = 0
 loaderTrack.ClipsDescendants = true
 loaderTrack.Parent = loader
 Instance.new("UICorner", loaderTrack).CornerRadius = UDim.new(1, 0)
-
 local loaderFill = Instance.new("Frame")
 loaderFill.Size = UDim2.new(0, 0, 1, 0)
 loaderFill.BackgroundColor3 = S.Accent
 loaderFill.BorderSizePixel = 0
 loaderFill.Parent = loaderTrack
 Instance.new("UICorner", loaderFill).CornerRadius = UDim.new(1, 0)
-
 local loaderShine = Instance.new("Frame")
 loaderShine.AnchorPoint = Vector2.new(0, 0.5)
 loaderShine.Position = UDim2.new(0, -90, 0.5, 0)
@@ -348,7 +290,6 @@ loaderShine.BorderSizePixel = 0
 loaderShine.ZIndex = 3
 loaderShine.Parent = loaderTrack
 Instance.new("UICorner", loaderShine).CornerRadius = UDim.new(1, 0)
-
 local loaderFooter = label(loader, {
 	text = "等待服务端响应",
 	font = Enum.Font.Gotham,
@@ -358,7 +299,6 @@ local loaderFooter = label(loader, {
 	pos = UDim2.new(0, 28, 0, 176),
 	stroke = 1,
 })
-
 local titleLine = Instance.new("Frame")
 titleLine.Position = UDim2.new(0, 28, 0, 18)
 titleLine.Size = UDim2.new(1, -56, 0, 2)
@@ -367,8 +307,6 @@ titleLine.BorderSizePixel = 0
 titleLine.ZIndex = 2
 titleLine.Parent = loader
 Instance.new("UICorner", titleLine).CornerRadius = UDim.new(1, 0)
-
---==================== 主面板 ====================
 local panel = Instance.new("Frame")
 panel.Name = "FeaturePanel"
 panel.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -380,22 +318,17 @@ panel.ClipsDescendants = true
 panel.Active = false
 panel.Visible = false
 panel.Parent = gui
-local PANEL_RADIUS = 24            -- 展开后四角的圆角
-local PANEL_RADIUS_PILL = 44       -- 收在胶囊里时的圆角（药丸形）
+local PANEL_RADIUS = 24
+local PANEL_RADIUS_PILL = 44
 local panelCorner = roundCorner(panel, PANEL_RADIUS)
-
--- 面板描边：展开时才淡入，让四角更"干净"
 local panelStroke = Instance.new("UIStroke")
 panelStroke.Color = Color3.fromRGB(255, 255, 255)
 panelStroke.Thickness = 1
 panelStroke.Transparency = 0.88
 panelStroke.Parent = panel
-
 local panelScale = Instance.new("UIScale")
 panelScale.Scale = 1
 panelScale.Parent = panel
-
--- 内容层：透明容器，方便整体位移 + 统一淡入淡出（内容圆角跟着父面板裁）
 local panelSurface = Instance.new("Frame")
 panelSurface.Name = "Surface"
 panelSurface.BackgroundTransparency = 1
@@ -407,7 +340,6 @@ panelSurface.Active = false
 panelSurface.ZIndex = 2
 panelSurface.Parent = panel
 local surfaceCorner = roundCorner(panelSurface, PANEL_RADIUS)
-
 local panelBg = Instance.new("ImageLabel")
 panelBg.Name = "Background"
 panelBg.Size = UDim2.new(1, 0, 1, 0)
@@ -417,7 +349,6 @@ panelBg.ScaleType = Enum.ScaleType.Crop
 panelBg.ZIndex = 0
 panelBg.Parent = panelSurface
 roundCorner(panelBg, PANEL_RADIUS)
-
 local panelShade = Instance.new("Frame")
 panelShade.Size = UDim2.new(1, 0, 1, 0)
 panelShade.BackgroundColor3 = Color3.fromRGB(9, 10, 14)
@@ -426,8 +357,6 @@ panelShade.BorderSizePixel = 0
 panelShade.ZIndex = 1
 panelShade.Parent = panelSurface
 roundCorner(panelShade, PANEL_RADIUS)
-
--- 标题栏
 local panelHeader = Instance.new("Frame")
 panelHeader.Name = "Header"
 panelHeader.BackgroundTransparency = 1
@@ -435,14 +364,12 @@ panelHeader.Position = UDim2.new(0, 18, 0, 12)
 panelHeader.Size = UDim2.new(1, -36, 0, 32)
 panelHeader.ZIndex = 5
 panelHeader.Parent = panelSurface
-
 local panelTitle = label(panelHeader, {
 	text = BCNK_BRAND_TITLE,
 	font = Enum.Font.GothamBold,
 	textSize = 20,
 	align = Enum.TextXAlignment.Left,
 })
-
 local panelSub = label(panelHeader, {
 	text = BCNK_BRAND_SUB,
 	font = Enum.Font.Gotham,
@@ -450,8 +377,6 @@ local panelSub = label(panelHeader, {
 	color = S.TextSecondary,
 	align = Enum.TextXAlignment.Right,
 })
-
--- 左侧导航
 local nav = Instance.new("ScrollingFrame")
 nav.Name = "Nav"
 nav.BackgroundColor3 = Color3.fromRGB(20, 21, 28)
@@ -467,8 +392,6 @@ nav.Active = false
 nav.ZIndex = 5
 nav.Parent = panelSurface
 roundCorner(nav, 14)
-
--- 内容区
 local content = Instance.new("Frame")
 content.Name = "Content"
 content.BackgroundTransparency = 1
@@ -479,8 +402,6 @@ content.Active = false
 content.ZIndex = 5
 content.Parent = panelSurface
 roundCorner(content, 10)
-
--- 页签行（当前分组下的页面）
 local chipsRow = Instance.new("ScrollingFrame")
 chipsRow.Name = "Chips"
 chipsRow.BackgroundTransparency = 1
@@ -493,7 +414,6 @@ chipsRow.ScrollingDirection = Enum.ScrollingDirection.X
 chipsRow.ClipsDescendants = true
 chipsRow.ZIndex = 5
 chipsRow.Parent = content
-
 local pagesHost = Instance.new("Frame")
 pagesHost.Name = "Pages"
 pagesHost.BackgroundTransparency = 1
@@ -503,8 +423,6 @@ pagesHost.ClipsDescendants = true
 pagesHost.ZIndex = 5
 pagesHost.Parent = content
 roundCorner(pagesHost, 10)
-
--- 底部信息
 local panelFooter = Instance.new("Frame")
 panelFooter.Name = "Footer"
 panelFooter.BackgroundTransparency = 1
@@ -513,7 +431,6 @@ panelFooter.Size = UDim2.new(1, -28, 0, 30)
 panelFooter.Active = false
 panelFooter.ZIndex = 5
 panelFooter.Parent = panelSurface
-
 local footerAvatar = Instance.new("ImageLabel")
 footerAvatar.Size = UDim2.new(0, 26, 0, 26)
 footerAvatar.BackgroundColor3 = Color3.fromRGB(30, 32, 40)
@@ -522,7 +439,6 @@ footerAvatar.Image = ("rbxthumb://type=AvatarHeadShot&id=%d&w=150&h=150"):format
 footerAvatar.ScaleType = Enum.ScaleType.Crop
 footerAvatar.Parent = panelFooter
 Instance.new("UICorner", footerAvatar).CornerRadius = UDim.new(1, 0)
-
 local footerName = label(panelFooter, {
 	text = LocalPlayer.Name,
 	font = Enum.Font.GothamSemibold,
@@ -530,7 +446,6 @@ local footerName = label(panelFooter, {
 	size = UDim2.new(0, 170, 1, 0),
 	pos = UDim2.new(0, 34, 0, 0),
 })
-
 task.spawn(function()
 	local ok, thumbnail = pcall(function()
 		return Players:GetUserThumbnailAsync(
@@ -543,8 +458,6 @@ task.spawn(function()
 		footerAvatar.Image = thumbnail
 	end
 end)
-
---==================== 轻提示（Toast） ====================
 local toast = Instance.new("Frame")
 toast.Name = "Toast"
 toast.AnchorPoint = Vector2.new(0.5, 0)
@@ -557,12 +470,10 @@ toast.Visible = false
 toast.ZIndex = 20
 toast.Parent = gui
 roundCorner(toast, 14)
-
 local toastStroke = Instance.new("UIStroke")
 toastStroke.Color = Color3.fromRGB(58, 60, 70)
 toastStroke.Transparency = 1
 toastStroke.Parent = toast
-
 local toastTitle = label(toast, {
 	text = "",
 	font = Enum.Font.GothamSemibold,
@@ -570,7 +481,6 @@ local toastTitle = label(toast, {
 	size = UDim2.new(1, -24, 0, 20),
 	pos = UDim2.new(0, 12, 0, 6),
 })
-
 local toastDesc = label(toast, {
 	text = "",
 	font = Enum.Font.Gotham,
@@ -579,11 +489,9 @@ local toastDesc = label(toast, {
 	size = UDim2.new(1, -24, 0, 16),
 	pos = UDim2.new(0, 12, 0, 24),
 })
-
 local toastQueue = {}
 local toastBusy = false
 local tweenStrokeOut
-
 local function runToastQueue()
 	if toastBusy then return end
 	toastBusy = true
@@ -610,20 +518,15 @@ local function runToastQueue()
 		toastBusy = false
 	end)
 end
-
 tweenStrokeOut = function()
 	TweenService:Create(toastStroke, TweenInfo.new(0.2), { Transparency = 1 }):Play()
 end
-
 local quiet = false
-
 local function Notify(title, desc, duration)
 	if quiet then return end
 	table.insert(toastQueue, { tostring(title or "BCNK"), tostring(desc or ""), duration })
 	runToastQueue()
 end
-
---==================== 面板开合 / 胶囊交互 ====================
 local state = {
 	expanded = false,
 	panelOpen = false,
@@ -635,7 +538,6 @@ local state = {
 	loadHeartbeat = nil,
 	pressing = false,
 }
-
 local function animateSize(target)
 	TweenService:Create(
 		island,
@@ -643,14 +545,12 @@ local function animateSize(target)
 		{ Size = UDim2.new(0, target.X, 0, target.Y) }
 	):Play()
 end
-
 local function showExpanded(visible)
 	expandedRoot.Visible = visible
 	leading.Visible = not visible
 	trailing.Visible = not visible
 	camera.Visible = not visible
 end
-
 local function expand(message, sub)
 	if state.expanded then
 		if message then expTitle.Text = tostring(message) end
@@ -663,17 +563,12 @@ local function expand(message, sub)
 	showExpanded(true)
 	animateSize(S.ExpandedSize)
 end
-
 local function collapse()
 	if not state.expanded then return end
 	state.expanded = false
 	showExpanded(false)
 	animateSize(S.CompactSize)
 end
-
---==================== 胶囊 -> 功能面板 的丝滑展开 ====================
--- 思路：面板从胶囊所在的矩形"长"到屏幕中央，尺寸 / 位置 / 圆角 / 底色 同步补间；
--- 内容层延迟一点再整块淡入并轻微上浮，收起来时反向播放。
 local PANEL_BG_COLOR = Color3.fromRGB(18, 19, 24)
 local PANEL_OPEN_TIME = 0.42
 local PANEL_CLOSE_TIME = 0.26
@@ -681,21 +576,17 @@ local panelHomePos = UDim2.new(0.5, 0, 0.44, 0)
 local panelMoved = false
 local panelTweens = {}
 local panelAnimToken = 0
-local panelSettled = false   -- 是否已经完整展开（用于快速开合时的无缝接力）
-
+local panelSettled = false
 local function trackTween(tw)
 	panelTweens[#panelTweens + 1] = tw
 	return tw
 end
-
 local function clearPanelTweens()
 	for i = #panelTweens, 1, -1 do
 		pcall(function() panelTweens[i]:Cancel() end)
 		panelTweens[i] = nil
 	end
 end
-
--- 胶囊当前的屏幕矩形 -> 面板起始的 Position / Size（抵消面板 UIScale）
 local function capsuleRect()
 	local cam = workspace.CurrentCamera
 	local vp = (cam and cam.ViewportSize) or gui.AbsoluteSize
@@ -707,12 +598,9 @@ local function capsuleRect()
 	local cy = ap.Y + as.Y * 0.5
 	return UDim2.new(0.5, cx - vp.X * 0.5, 0.5, cy - vp.Y * 0.5), UDim2.new(0, w, 0, h)
 end
-
--- 胶囊里的文字/摄像头随展开一起淡掉，收起时淡回来，避免"闪一下"
 local islandFadeList = nil
 local islandAlpha = Instance.new("NumberValue")
 islandAlpha.Value = 1
-
 local function collectTransparency(root, includeRoot)
 	local list = {}
 	local function push(obj)
@@ -734,7 +622,6 @@ local function collectTransparency(root, includeRoot)
 	end
 	return list
 end
-
 local function applyAlpha(list, alpha)
 	if not list then return end
 	alpha = math.clamp(alpha or 1, 0, 1)
@@ -748,11 +635,9 @@ local function applyAlpha(list, alpha)
 		if r.im then o.ImageTransparency = r.im + (1 - r.im) * hide end
 	end
 end
-
 islandAlpha.Changed:Connect(function(v)
 	applyAlpha(islandFadeList, v)
 end)
-
 local function fadeIsland(toAlpha, duration, delay)
 	islandFadeList = islandFadeList or collectTransparency(island, false)
 	trackTween(TweenService:Create(
@@ -761,24 +646,18 @@ local function fadeIsland(toAlpha, duration, delay)
 		{ Value = toAlpha }
 	)):Play()
 end
-
--- 内容层淡入淡出：用一枚 NumberValue 当驱动，逐帧同步所有控件的透明度
 local panelFadeList = nil
 local surfaceAlpha = Instance.new("NumberValue")
 surfaceAlpha.Value = 1
-
 surfaceAlpha.Changed:Connect(function(v)
 	applyAlpha(panelFadeList, v)
 end)
-
--- 圆角驱动：用数值补间同步写两个 UICorner，任何客户端都能跑
 local radiusDriver = Instance.new("NumberValue")
 radiusDriver.Value = PANEL_RADIUS
 radiusDriver.Changed:Connect(function(v)
 	panelCorner.CornerRadius = UDim.new(0, v)
 	surfaceCorner.CornerRadius = UDim.new(0, v)
 end)
-
 local function tweenRadius(toValue, duration, style, dir)
 	trackTween(TweenService:Create(
 		radiusDriver,
@@ -786,9 +665,7 @@ local function tweenRadius(toValue, duration, style, dir)
 		{ Value = toValue }
 	)):Play()
 end
-
 local surfaceTween = nil
-
 local function setSurfaceAlphaInstant(a)
 	if surfaceTween then
 		pcall(function() surfaceTween:Cancel() end)
@@ -798,7 +675,6 @@ local function setSurfaceAlphaInstant(a)
 	surfaceAlpha.Value = a
 	applyAlpha(panelFadeList, a)
 end
-
 local function fadeSurface(toAlpha, duration, delay)
 	if surfaceTween then
 		pcall(function() surfaceTween:Cancel() end)
@@ -810,12 +686,10 @@ local function fadeSurface(toAlpha, duration, delay)
 	))
 	surfaceTween:Play()
 end
-
 local rebuildNav
 local navDirty = false
 local paintNav
 local renderChips
-
 local function openPanel()
 	if state.loading or loader.Visible or not island.Visible then return end
 	if navDirty then rebuildNav() end
@@ -824,21 +698,18 @@ local function openPanel()
 	collapse()
 	clearPanelTweens()
 	panelAnimToken = panelAnimToken + 1
-
-	-- 若上一次收起还没播完就又点开，就从当前所在的形态接着长，不跳变
 	local resuming = panel.Visible and not panelSettled
 	local startPos, startSize = capsuleRect()
 	if resuming then
 		startPos, startSize = panel.Position, panel.Size
 	end
-
 	panel.AnchorPoint = Vector2.new(0.5, 0.5)
 	panel.Position = startPos
 	panel.Size = startSize
 	panel.Visible = true
 	if not resuming then
 		panel.BackgroundColor3 = S.IslandColor
-		radiusDriver.Value = PANEL_RADIUS_PILL -- 收成药丸形，从胶囊那儿接着长
+		radiusDriver.Value = PANEL_RADIUS_PILL
 		panelSurface.Position = UDim2.new(0, 0, 0, 10)
 		if panelFadeList then applyAlpha(panelFadeList, 1) end
 		panelFadeList = collectTransparency(panelSurface, false)
@@ -848,8 +719,6 @@ local function openPanel()
 		panelFadeList = collectTransparency(panelSurface, false)
 	end
 	panel.BackgroundTransparency = 0
-
-	-- 1) 壳体：从胶囊矩形长到面板矩形，圆角同步从药丸形收到圆角矩形
 	local openTween = trackTween(TweenService:Create(
 		panel,
 		TweenInfo.new(PANEL_OPEN_TIME, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
@@ -863,16 +732,12 @@ local function openPanel()
 		if state.panelOpen then panelSettled = true end
 	end)
 	openTween:Play()
-
 	tweenRadius(PANEL_RADIUS, PANEL_OPEN_TIME, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
-
 	trackTween(TweenService:Create(
 		panelSurface,
 		TweenInfo.new(0.36, Enum.EasingStyle.Quint, Enum.EasingDirection.Out, 0, false, 0.04),
 		{ Position = UDim2.new(0, 0, 0, 0) }
 	)):Play()
-
-	-- 2) 内容：略晚一点整块淡入，配合上浮，看起来更顺
 	fadeSurface(1, 0.30, 0.10)
 	trackTween(TweenService:Create(
 		panelStroke,
@@ -880,7 +745,6 @@ local function openPanel()
 		{ Transparency = 0.88 }
 	)):Play()
 end
-
 local function closePanel()
 	if not state.panelOpen then return end
 	state.panelOpen = false
@@ -889,12 +753,10 @@ local function closePanel()
 	panelSettled = false
 	panelAnimToken = panelAnimToken + 1
 	local token = panelAnimToken
-
 	if wasSettled then
-		panelHomePos = panel.Position  -- 记住拖动后的位置，下次还开在这里
+		panelHomePos = panel.Position
 	end
 	local startPos, startSize = capsuleRect()
-
 	local morph = trackTween(TweenService:Create(
 		panel,
 		TweenInfo.new(PANEL_CLOSE_TIME, Enum.EasingStyle.Quint, Enum.EasingDirection.In),
@@ -907,18 +769,15 @@ local function closePanel()
 	morph.Completed:Connect(function()
 		if token ~= panelAnimToken then return end
 		panel.Visible = false
-		setSurfaceAlphaInstant(1)   -- 回到静止状态，下次打开不会残留半透明
+		setSurfaceAlphaInstant(1)
 	end)
 	morph:Play()
-
 	tweenRadius(PANEL_RADIUS_PILL, PANEL_CLOSE_TIME, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
-
 	trackTween(TweenService:Create(
 		panelSurface,
 		TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
 		{ Position = UDim2.new(0, 0, 0, 8) }
 	)):Play()
-
 	fadeSurface(0, 0.16, 0)
 	trackTween(TweenService:Create(
 		panelStroke,
@@ -927,16 +786,12 @@ local function closePanel()
 	)):Play()
 	fadeIsland(1, 0.20, 0.10)
 end
-
 local function togglePanel()
 	if state.panelOpen then closePanel() else openPanel() end
 end
-
 local function destroyAll()
 	pcall(function() gui:Destroy() end)
 end
-
--- 胶囊点击：展开/收起面板
 local holdTimer = nil
 local function hitIsland(input)
 	local p = input.Position
@@ -945,7 +800,6 @@ local function hitIsland(input)
 	return p.X >= a.X - 8 and p.X <= a.X + s.X + 8
 		and p.Y >= a.Y - 8 and p.Y <= a.Y + s.Y + 8
 end
-
 UserInputService.InputBegan:Connect(function(input, processed)
 	if processed then return end
 	if input.UserInputType ~= Enum.UserInputType.MouseButton1
@@ -957,7 +811,6 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		openPanel()
 	end)
 end)
-
 UserInputService.InputEnded:Connect(function(input)
 	if input.UserInputType ~= Enum.UserInputType.MouseButton1
 		and input.UserInputType ~= Enum.UserInputType.Touch then return end
@@ -970,8 +823,6 @@ UserInputService.InputEnded:Connect(function(input)
 	end
 	state.pressing = false
 end)
-
--- 拖动标题栏移动面板
 do
 	local dragging = false
 	local startPos, startMouse
@@ -1002,15 +853,12 @@ do
 		end
 	end)
 end
-
---==================== 加载动画 ====================
 local function stopLoadHeartbeat()
 	if state.loadHeartbeat then
 		pcall(function() state.loadHeartbeat:Disconnect() end)
 		state.loadHeartbeat = nil
 	end
 end
-
 local function setLoaderProgress(ratio, status, footer)
 	ratio = math.clamp(ratio or 0, 0, 1)
 	loaderFill.Size = UDim2.new(ratio, 0, 1, 0)
@@ -1018,7 +866,6 @@ local function setLoaderProgress(ratio, status, footer)
 	if status then loaderStatus.Text = tostring(status) end
 	if footer then loaderFooter.Text = tostring(footer) end
 end
-
 local function openLoader()
 	island.Visible = false
 	panel.Visible = false
@@ -1035,9 +882,7 @@ local function openLoader()
 	):Play()
 	setLoaderProgress(0, "正在加载...", "等待服务端响应")
 end
-
 local tryFinishLoader
-
 local function closeLoader()
 	if state.loaderClosing then return end
 	state.loaderClosing = true
@@ -1053,14 +898,12 @@ local function closeLoader()
 	end)
 	exit:Play()
 end
-
 function tryFinishLoader()
 	if state.loaderClosing then return end
 	if state.progressReady and state.featuresReady then
 		closeLoader()
 	end
 end
-
 local LOAD_STATUSES = {
 	"正在初始化...",
 	"正在拉取资源...",
@@ -1068,7 +911,6 @@ local LOAD_STATUSES = {
 	"正在连接服务端...",
 	"正在准备面板...",
 }
-
 local function startAutoLoad(duration)
 	duration = duration or 3.2
 	state.loading = true
@@ -1076,19 +918,16 @@ local function startAutoLoad(duration)
 	local token = state.overloadToken
 	local start = os.clock()
 	local shineClock = 0
-
 	local heartbeat
 	heartbeat = RunService.Heartbeat:Connect(function(dt)
 		if token ~= state.overloadToken or not state.loading then return end
 		local progress = math.clamp((os.clock() - start) / duration, 0, 1)
 		local status = LOAD_STATUSES[math.ceil(progress * #LOAD_STATUSES)] or "正在加载..."
 		setLoaderProgress(progress, status, "连接已建立")
-
 		shineClock = shineClock + (dt or 0.03)
 		local span = loaderTrack.AbsoluteSize.X
 		local x = -90 + ((shineClock * 120) % (span + 180))
 		loaderShine.Position = UDim2.new(0, x, 0.5, 0)
-
 		if progress >= 1 then
 			pcall(function() heartbeat:Disconnect() end)
 			state.loadHeartbeat = nil
@@ -1099,24 +938,19 @@ local function startAutoLoad(duration)
 	end)
 	state.loadHeartbeat = heartbeat
 end
-
---==================== 页面 / 控件 ====================
 local groups = {}
 local pages = {}
 local pageIndex = {}
 local currentPage = nil
 local selectPage
 local API = {}
-
 local NAV_W = 132
 local ROW_GAP = 6
-
 local function newGroup(title)
 	local g = { title = title, pages = {} }
 	table.insert(groups, g)
 	return g
 end
-
 local function makeNavButton(text, y, indent, isGroupHeader)
 	local btn = Instance.new("TextButton")
 	btn.Name = "Nav_" .. tostring(text)
@@ -1130,7 +964,6 @@ local function makeNavButton(text, y, indent, isGroupHeader)
 	btn.ZIndex = 6
 	btn.Parent = nav
 	roundCorner(btn, isGroupHeader and 4 or 9)
-
 	local l = label(btn, {
 		text = text,
 		font = isGroupHeader and Enum.Font.GothamBold or Enum.Font.GothamSemibold,
@@ -1141,7 +974,6 @@ local function makeNavButton(text, y, indent, isGroupHeader)
 	})
 	return btn, l
 end
-
 rebuildNav = function()
 	do
 		local kids = nav:GetChildren()
@@ -1167,7 +999,6 @@ rebuildNav = function()
 	navDirty = false
 	if paintNav then paintNav() end
 end
-
 renderChips = function(group)
 	do
 		local kids = chipsRow:GetChildren()
@@ -1209,7 +1040,6 @@ renderChips = function(group)
 	end
 	chipsRow.CanvasSize = UDim2.new(0, x + 4, 0, 0)
 end
-
 local function newPage(group, title)
 	local sc = Instance.new("ScrollingFrame")
 	sc.Name = "Page_" .. tostring(title)
@@ -1225,7 +1055,6 @@ local function newPage(group, title)
 	sc.Visible = false
 	sc.ZIndex = 5
 	sc.Parent = pagesHost
-
 	navDirty = true
 	local page = { title = title, group = group, scroller = sc, y = 2 }
 	table.insert(group.pages, page)
@@ -1233,7 +1062,6 @@ local function newPage(group, title)
 	pageIndex[title] = page
 	return page
 end
-
 paintNav = function()
 	for _, g in ipairs(groups) do
 		local active = currentPage ~= nil and currentPage.group == g
@@ -1243,7 +1071,6 @@ paintNav = function()
 		end
 	end
 end
-
 selectPage = function(page)
 	if type(page) == "number" then page = pages[page] end
 	if not page then return end
@@ -1266,7 +1093,6 @@ selectPage = function(page)
 		end
 	end
 end
-
 local function rowBase(page, height, clickable)
 	local row
 	if clickable == false then
@@ -1284,13 +1110,10 @@ local function rowBase(page, height, clickable)
 	row.ZIndex = 6
 	row.Parent = page.scroller
 	roundCorner(row, 10)
-
 	page.y = page.y + height + ROW_GAP
 	page.scroller.CanvasSize = UDim2.new(0, 0, 0, page.y + 8)
 	return row
 end
-
---== 页内元素 ==--
 local function addSection(page, title)
 	local holder = Instance.new("Frame")
 	holder.BackgroundTransparency = 1
@@ -1298,7 +1121,6 @@ local function addSection(page, title)
 	holder.Size = UDim2.new(1, -6, 0, 28)
 	holder.ZIndex = 6
 	holder.Parent = page.scroller
-
 	local bar = Instance.new("Frame")
 	bar.Size = UDim2.new(0, 3, 0, 16)
 	bar.Position = UDim2.new(0, 2, 0.5, -6)
@@ -1306,7 +1128,6 @@ local function addSection(page, title)
 	bar.BorderSizePixel = 0
 	bar.Parent = holder
 	Instance.new("UICorner", bar).CornerRadius = UDim.new(1, 0)
-
 	label(holder, {
 		text = tostring(title or ""),
 		font = Enum.Font.GothamBold,
@@ -1315,17 +1136,14 @@ local function addSection(page, title)
 		size = UDim2.new(1, -16, 1, 0),
 		pos = UDim2.new(0, 12, 0, 0),
 	})
-
 	page.y = page.y + 28 + 4
 	page.scroller.CanvasSize = UDim2.new(0, 0, 0, page.y + 8)
 	return nil
 end
-
 local function addSpace(page, h)
 	page.y = page.y + (h or 6)
 	page.scroller.CanvasSize = UDim2.new(0, 0, 0, page.y + 8)
 end
-
 local function addParagraph(page, title, desc)
 	local height = desc and #tostring(desc) > 0 and 66 or 40
 	local row = rowBase(page, height, false)
@@ -1350,7 +1168,6 @@ local function addParagraph(page, title, desc)
 	end
 	return nil
 end
-
 local function addToggle(page, opts)
 	opts = opts or {}
 	local row = rowBase(page, 52)
@@ -1362,7 +1179,6 @@ local function addToggle(page, opts)
 		pos = UDim2.new(0, 14, 0, 0),
 		wrap = true,
 	})
-
 	local track = Instance.new("Frame")
 	track.AnchorPoint = Vector2.new(1, 0.5)
 	track.Position = UDim2.new(1, -14, 0.5, 0)
@@ -1372,7 +1188,6 @@ local function addToggle(page, opts)
 	track.ZIndex = 7
 	track.Parent = row
 	Instance.new("UICorner", track).CornerRadius = UDim.new(1, 0)
-
 	local knob = Instance.new("Frame")
 	knob.AnchorPoint = Vector2.new(0, 0.5)
 	knob.Position = UDim2.new(0, 3, 0.5, 0)
@@ -1382,20 +1197,16 @@ local function addToggle(page, opts)
 	knob.ZIndex = 8
 	knob.Parent = track
 	Instance.new("UICorner", knob).CornerRadius = UDim.new(1, 0)
-
 	local element = { kind = "toggle", Title = opts.title, Flag = opts.flag, Value = opts.value and true or false }
-
 	local function render()
 		track.BackgroundColor3 = element.Value and S.Accent or Color3.fromRGB(62, 64, 72)
 		knob.Position = element.Value and UDim2.new(1, -27, 0.5, 0) or UDim2.new(0, 3, 0.5, 0)
 	end
-
 	function element:Set(v)
 		element.Value = v and true or false
 		render()
 	end
 	function element:Get() return element.Value end
-
 	row.MouseButton1Click:Connect(function()
 		element.Value = not element.Value
 		render()
@@ -1404,19 +1215,16 @@ local function addToggle(page, opts)
 			if not ok then warn("[Island] toggle " .. tostring(opts.title) .. ": " .. tostring(err)) end
 		end
 	end)
-
 	render()
 	if opts.invokeOnCreate then
 		pcall(opts.callback, element.Value)
 	end
 	return element
 end
-
 local function addSlider(page, opts)
 	opts = opts or {}
 	local row = rowBase(page, 64)
 	row.BackgroundTransparency = 0.35
-
 	local titleLabel = label(row, {
 		text = tostring(opts.title or ""),
 		font = Enum.Font.GothamSemibold,
@@ -1424,7 +1232,6 @@ local function addSlider(page, opts)
 		size = UDim2.new(1, -100, 0, 18),
 		pos = UDim2.new(0, 14, 0, 8),
 	})
-
 	local valueLabel = label(row, {
 		text = "",
 		font = Enum.Font.GothamBold,
@@ -1434,7 +1241,6 @@ local function addSlider(page, opts)
 		size = UDim2.new(0, 76, 0, 18),
 		pos = UDim2.new(1, -84, 0, 8),
 	})
-
 	local track = Instance.new("Frame")
 	track.Position = UDim2.new(0, 14, 0, 40)
 	track.Size = UDim2.new(1, -28, 0, 10)
@@ -1444,7 +1250,6 @@ local function addSlider(page, opts)
 	track.ZIndex = 7
 	track.Parent = row
 	Instance.new("UICorner", track).CornerRadius = UDim.new(1, 0)
-
 	local fill = Instance.new("Frame")
 	fill.Size = UDim2.new(0, 0, 1, 0)
 	fill.BackgroundColor3 = S.Accent
@@ -1452,14 +1257,11 @@ local function addSlider(page, opts)
 	fill.ZIndex = 8
 	fill.Parent = track
 	Instance.new("UICorner", fill).CornerRadius = UDim.new(1, 0)
-
 	local minValue = tonumber(opts.min) or 0
 	local maxValue = tonumber(opts.max) or 100
 	local step = tonumber(opts.step) or 0
 	if maxValue <= minValue then maxValue = minValue + 1 end
-
 	local element = { kind = "slider", Title = opts.title, Flag = opts.flag, Value = tonumber(opts.value) or minValue }
-
 	local function paint()
 		local ratio = 0
 		if maxValue > minValue then
@@ -1474,7 +1276,6 @@ local function addSlider(page, opts)
 			valueLabel.Text = ("%.2f"):format(shown)
 		end
 	end
-
 	local function apply(raw, fire)
 		raw = math.clamp(tonumber(raw) or minValue, minValue, maxValue)
 		if step > 0 then
@@ -1487,19 +1288,16 @@ local function addSlider(page, opts)
 			if not ok then warn("[Island] slider " .. tostring(opts.title) .. ": " .. tostring(err)) end
 		end
 	end
-
 	function element:Set(v, fire)
 		apply(v, fire == true)
 	end
 	function element:Get() return element.Value end
-
 	local dragging = false
 	local function pickFromX(x)
 		local abs = track.AbsolutePosition.X
 		local width = math.max(track.AbsoluteSize.X, 1)
 		apply(minValue + (maxValue - minValue) * math.clamp((x - abs) / width, 0, 1), true)
 	end
-
 	row.MouseButton1Down:Connect(function()
 		dragging = true
 	end)
@@ -1520,11 +1318,9 @@ local function addSlider(page, opts)
 			dragging = false
 		end
 	end)
-
 	paint()
 	return element
 end
-
 local function addDropdown(page, opts)
 	opts = opts or {}
 	local row = rowBase(page, 52)
@@ -1536,7 +1332,6 @@ local function addDropdown(page, opts)
 		pos = UDim2.new(0, 14, 0, 0),
 		wrap = true,
 	})
-
 	local valueLabel = label(row, {
 		text = "",
 		font = Enum.Font.GothamMedium,
@@ -1546,7 +1341,6 @@ local function addDropdown(page, opts)
 		size = UDim2.new(0.5, -28, 1, 0),
 		pos = UDim2.new(0.5, 0, 0, 0),
 	})
-
 	local chevron = label(row, {
 		text = "›",
 		font = Enum.Font.GothamBold,
@@ -1556,7 +1350,6 @@ local function addDropdown(page, opts)
 		size = UDim2.new(0, 14, 1, 0),
 		pos = UDim2.new(1, -16, 0, 0),
 	})
-
 	local list = {}
 	local rawList = opts.values
 	if type(rawList) == "table" then
@@ -1569,21 +1362,17 @@ local function addDropdown(page, opts)
 		end
 	end
 	if #list == 0 then table.insert(list, tostring(opts.value or "无")) end
-
 	local element = { kind = "dropdown", Title = opts.title, Flag = opts.flag, Values = list }
 	element.Value = opts.value ~= nil and tostring(opts.value) or list[1]
-
 	local function paint()
 		valueLabel.Text = tostring(element.Value)
 	end
-
 	local function indexOf(v)
 		for i, item in ipairs(element.Values) do
 			if item == v then return i end
 		end
 		return nil
 	end
-
 	function element:Set(v)
 		element.Value = tostring(v)
 		paint()
@@ -1599,7 +1388,6 @@ local function addDropdown(page, opts)
 		if not indexOf(element.Value) then element.Value = newList[1] end
 		paint()
 	end
-
 	row.MouseButton1Click:Connect(function()
 		local idx = indexOf(element.Value) or 0
 		local nextIdx = idx % #element.Values + 1
@@ -1607,13 +1395,9 @@ local function addDropdown(page, opts)
 		paint()
 		if opts.callback then pcall(opts.callback, element.Value) end
 	end)
-
 	paint()
 	return element
 end
-
-
---== 多选下拉（覆盖式浮层） ==--
 local multiOverlay = nil
 local function closeMultiOverlay()
 	if multiOverlay then
@@ -1621,7 +1405,6 @@ local function closeMultiOverlay()
 		multiOverlay = nil
 	end
 end
-
 local function addMultiDropdown(page, opts)
 	opts = opts or {}
 	local row = rowBase(page, 52)
@@ -1633,7 +1416,6 @@ local function addMultiDropdown(page, opts)
 		pos = UDim2.new(0, 14, 0, 0),
 		wrap = true,
 	})
-
 	local valueLabel = label(row, {
 		text = "",
 		font = Enum.Font.GothamMedium,
@@ -1643,7 +1425,6 @@ local function addMultiDropdown(page, opts)
 		size = UDim2.new(0.48, -30, 1, 0),
 		pos = UDim2.new(0.5, 0, 0, 0),
 	})
-
 	label(row, {
 		text = "▾",
 		font = Enum.Font.GothamBold,
@@ -1653,7 +1434,6 @@ local function addMultiDropdown(page, opts)
 		size = UDim2.new(0, 14, 1, 0),
 		pos = UDim2.new(1, -16, 0, 0),
 	})
-
 	local element = {
 		kind = "multidropdown",
 		Title = opts.title,
@@ -1661,7 +1441,6 @@ local function addMultiDropdown(page, opts)
 		Values = {},
 		Value = {},
 	}
-
 	local function refreshSummary()
 		local picked = {}
 		for _, v in ipairs(element.Values) do
@@ -1675,7 +1454,6 @@ local function addMultiDropdown(page, opts)
 			valueLabel.Text = ("%s 等 %d 项"):format(tostring(picked[1]), #picked)
 		end
 	end
-
 	function element:SetValues(list)
 		element.Values = {}
 		for _, v in ipairs(list or {}) do
@@ -1693,15 +1471,12 @@ local function addMultiDropdown(page, opts)
 		refreshSummary()
 	end
 	function element:Get() return element.Value end
-
 	if opts.values then element:SetValues(opts.values) end
 	if opts.value then element:Set(opts.value) end
 	refreshSummary()
-
 	local function popOverlay()
 		closeMultiOverlay()
 		if #element.Values == 0 then return end
-
 		local host = panelSurface
 		local scroller = host:FindFirstChild("Pages")
 		local originX, originY
@@ -1713,10 +1488,8 @@ local function addMultiDropdown(page, opts)
 		else
 			originX, originY = 12, 12
 		end
-
 		local listH = math.min(#element.Values * 42 + 8, 260)
 		local listW = math.max(row.AbsoluteSize.X - 6, 180)
-
 		local overlay = Instance.new("Frame")
 		overlay.Name = "MultiDropdown"
 		overlay.BackgroundColor3 = Color3.fromRGB(24, 25, 33)
@@ -1728,7 +1501,6 @@ local function addMultiDropdown(page, opts)
 		overlay.ClipsDescendants = true
 		overlay.Parent = currentPage and currentPage.scroller or host
 		roundCorner(overlay, 12)
-
 		local scroll = Instance.new("ScrollingFrame")
 		scroll.BackgroundTransparency = 1
 		scroll.BorderSizePixel = 0
@@ -1739,7 +1511,6 @@ local function addMultiDropdown(page, opts)
 		scroll.ScrollBarImageColor3 = S.Accent
 		scroll.ZIndex = 41
 		scroll.Parent = overlay
-
 		for i, value in ipairs(element.Values) do
 			local item = Instance.new("TextButton")
 			item.AutoButtonColor = false
@@ -1755,7 +1526,6 @@ local function addMultiDropdown(page, opts)
 			item.ZIndex = 42
 			item.Parent = scroll
 			roundCorner(item, 8)
-
 			local tick = Instance.new("Frame")
 			tick.AnchorPoint = Vector2.new(1, 0.5)
 			tick.Position = UDim2.new(1, -12, 0.5, 0)
@@ -1765,7 +1535,6 @@ local function addMultiDropdown(page, opts)
 			tick.ZIndex = 43
 			tick.Parent = item
 			Instance.new("UICorner", tick).CornerRadius = UDim.new(1, 0)
-
 			label(item, {
 				text = tostring(value),
 				font = Enum.Font.GothamMedium,
@@ -1773,7 +1542,6 @@ local function addMultiDropdown(page, opts)
 				size = UDim2.new(1, -46, 1, 0),
 				pos = UDim2.new(0, 12, 0, 0),
 			})
-
 			item.MouseButton1Click:Connect(function()
 				element.Value[value] = not element.Value[value] or nil
 				if not element.Value[value] then element.Value[value] = nil end
@@ -1788,10 +1556,8 @@ local function addMultiDropdown(page, opts)
 				end
 			end)
 		end
-
 		multiOverlay = overlay
 	end
-
 	row.MouseButton1Click:Connect(function()
 		if multiOverlay and multiOverlay.Parent == (currentPage and currentPage.scroller or panelSurface) then
 			closeMultiOverlay()
@@ -1799,12 +1565,8 @@ local function addMultiDropdown(page, opts)
 			popOverlay()
 		end
 	end)
-
 	return element
 end
-
-
---== 状态回显行（可实时改内容） ==--
 local function addStatus(page, opts)
 	opts = opts or {}
 	local row = rowBase(page, 58, false)
@@ -1836,7 +1598,6 @@ local function addStatus(page, opts)
 	function element:Get() return element.Value end
 	return element
 end
-
 local function addDivider(page, text)
 	local holder = Instance.new("Frame")
 	holder.BackgroundTransparency = 1
@@ -1844,7 +1605,6 @@ local function addDivider(page, text)
 	holder.Size = UDim2.new(1, -6, 0, 18)
 	holder.ZIndex = 6
 	holder.Parent = page.scroller
-
 	local line = Instance.new("Frame")
 	line.AnchorPoint = Vector2.new(0, 0.5)
 	line.Position = UDim2.new(0, 0, 0.5, 0)
@@ -1853,7 +1613,6 @@ local function addDivider(page, text)
 	line.BorderSizePixel = 0
 	line.ZIndex = 6
 	line.Parent = holder
-
 	if text and #tostring(text) > 0 then
 		label(holder, {
 			text = tostring(text),
@@ -1864,12 +1623,10 @@ local function addDivider(page, text)
 			pos = UDim2.new(0, 0, 0, 1),
 		})
 	end
-
 	page.y = page.y + 18 + 2
 	page.scroller.CanvasSize = UDim2.new(0, 0, 0, page.y + 8)
 	return nil
 end
-
 local COLOR_LIST = {
 	{ "红色", Color3.fromRGB(255, 0, 0) },
 	{ "黄色", Color3.fromRGB(255, 255, 0) },
@@ -1882,7 +1639,6 @@ local COLOR_LIST = {
 	{ "橙色", Color3.fromRGB(255, 165, 0) },
 	{ "粉色", Color3.fromRGB(255, 105, 180) },
 }
-
 local function addColorpicker(page, opts)
 	opts = opts or {}
 	local row = rowBase(page, 52)
@@ -1893,7 +1649,6 @@ local function addColorpicker(page, opts)
 		size = UDim2.new(1, -108, 1, 0),
 		pos = UDim2.new(0, 14, 0, 0),
 	})
-
 	local swatch = Instance.new("Frame")
 	swatch.AnchorPoint = Vector2.new(1, 0.5)
 	swatch.Position = UDim2.new(1, -14, 0.5, 0)
@@ -1903,10 +1658,8 @@ local function addColorpicker(page, opts)
 	swatch.ZIndex = 7
 	swatch.Parent = row
 	roundCorner(swatch, 7)
-
 	local element = { kind = "colorpicker", Title = opts.title, Flag = opts.flag, Value = swatch.BackgroundColor3 }
 	local index = 1
-
 	function element:Get() return element.Value end
 	function element:Set(c)
 		element.Value = c
@@ -1915,7 +1668,6 @@ local function addColorpicker(page, opts)
 			if item[2] == c then index = i break end
 		end
 	end
-
 	row.MouseButton1Click:Connect(function()
 		index = index % #COLOR_LIST + 1
 		local item = COLOR_LIST[index]
@@ -1923,10 +1675,8 @@ local function addColorpicker(page, opts)
 		swatch.BackgroundColor3 = item[2]
 		if opts.callback then pcall(opts.callback, item[2]) end
 	end)
-
 	return element
 end
-
 local function addButton(page, opts)
 	opts = opts or {}
 	local row = rowBase(page, 46)
@@ -1951,7 +1701,6 @@ local function addButton(page, opts)
 	end)
 	return element
 end
-
 local function addInput(page, opts)
 	opts = opts or {}
 	local row = rowBase(page, 54)
@@ -1962,7 +1711,6 @@ local function addInput(page, opts)
 		size = UDim2.new(0.42, -14, 1, 0),
 		pos = UDim2.new(0, 14, 0, 0),
 	})
-
 	local box = Instance.new("TextBox")
 	box.AnchorPoint = Vector2.new(1, 0.5)
 	box.Position = UDim2.new(1, -12, 0.5, 0)
@@ -1979,22 +1727,18 @@ local function addInput(page, opts)
 	box.ZIndex = 7
 	box.Parent = row
 	roundCorner(box, 8)
-
 	local element = { kind = "input", Title = opts.title, Flag = opts.flag, Value = box.Text }
 	function element:Get() return box.Text end
 	function element:Set(v)
 		box.Text = tostring(v)
 		element.Value = box.Text
 	end
-
 	box.FocusLost:Connect(function()
 		element.Value = box.Text
 		if opts.callback then pcall(opts.callback, box.Text) end
 	end)
-
 	return element
 end
-
 local function addKeybind(page, opts)
 	opts = opts or {}
 	local row = rowBase(page, 50)
@@ -2005,7 +1749,6 @@ local function addKeybind(page, opts)
 		size = UDim2.new(1, -118, 1, 0),
 		pos = UDim2.new(0, 14, 0, 0),
 	})
-
 	local chip = Instance.new("TextLabel")
 	chip.AnchorPoint = Vector2.new(1, 0.5)
 	chip.Position = UDim2.new(1, -14, 0.5, 0)
@@ -2019,26 +1762,21 @@ local function addKeybind(page, opts)
 	chip.ZIndex = 7
 	chip.Parent = row
 	roundCorner(chip, 7)
-
 	local element = { kind = "keybind", Title = opts.title, Flag = opts.flag, Value = chip.Text, Binding = nil }
 	local capturing = false
-
 	local function bind(codeName)
 		element.Binding = codeName
 		chip.Text = codeName
 		if opts.callback then pcall(opts.callback, codeName) end
 	end
-
 	function element:Set(v)
 		element.Binding = tostring(v)
 		chip.Text = tostring(v)
 	end
-
 	row.MouseButton1Click:Connect(function()
 		capturing = true
 		chip.Text = "按一个键..."
 	end)
-
 	UserInputService.InputBegan:Connect(function(input)
 		if capturing then
 			if input.UserInputType == Enum.UserInputType.Keyboard then
@@ -2055,18 +1793,13 @@ local function addKeybind(page, opts)
 			end
 		end
 	end)
-
 	return element
 end
-
---==================== WindUI 兼容层 ====================
 local flagRegistry = {}
-
 local function registerFlag(flag, element)
 	if type(flag) ~= "string" or flag == "" then return end
 	flagRegistry[flag] = element
 end
-
 local function colorToText(c)
 	local ok, r, g, b = pcall(function()
 		return math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5)
@@ -2074,7 +1807,6 @@ local function colorToText(c)
 	if ok and r then return ("%d,%d,%d"):format(r, g, b) end
 	return nil
 end
-
 local function collectState()
 	local out = {}
 	for flag, element in pairs(flagRegistry) do
@@ -2089,7 +1821,6 @@ local function collectState()
 	end
 	return out
 end
-
 local function applyState(stateTable)
 	if type(stateTable) ~= "table" then return end
 	for flag, value in pairs(stateTable) do
@@ -2106,7 +1837,6 @@ local function applyState(stateTable)
 		end
 	end
 end
-
 local ConfigManager = {}
 function ConfigManager:AllConfigs()
 	local list = {}
@@ -2121,7 +1851,6 @@ function ConfigManager:AllConfigs()
 	if not ok or #list == 0 then list = { "default" } end
 	return list
 end
-
 function ConfigManager:Config(name)
 	name = tostring(name or "default")
 	local cfg = {}
@@ -2158,11 +1887,9 @@ function ConfigManager:Config(name)
 	end
 	return cfg
 end
-
 function ConfigManager:CreateConfig(name)
 	return self:Config(name)
 end
-
 local function makePageMethods(tab)
 	function tab:Section(cfg)
 		addSection(tab._page, cfg and cfg.Title or "")
@@ -2275,7 +2002,6 @@ local function makePageMethods(tab)
 	tab.Options = {}
 	return tab
 end
-
 local function makeSection(groupTitle)
 	local g = newGroup(groupTitle)
 	local obj = { _group = g, Title = groupTitle }
@@ -2289,9 +2015,7 @@ local function makeSection(groupTitle)
 	function obj:Space() return obj end
 	return obj
 end
-
 local windowObject
-
 local function makeWindow(cfg)
 	cfg = cfg or {}
 	local win = {
@@ -2328,7 +2052,6 @@ local function makeWindow(cfg)
 	windowObject = win
 	return win
 end
-
 local WindUI = {}
 function WindUI:CreateWindow(cfg) return makeWindow(cfg) end
 function WindUI:Notify(c)
@@ -2336,8 +2059,6 @@ function WindUI:Notify(c)
 	Notify(c.Title or "BCNK", c.Desc or c.Content or "", c.Duration)
 end
 function WindUI:GetWindow() return windowObject end
-
---==================== 规格表渲染（纯 UI 版） ====================
 local function RenderSpec(spec)
 	for _, groupDef in ipairs(spec or {}) do
 		local g = newGroup(tostring(groupDef.title or "分组"))
@@ -2387,8 +2108,6 @@ local function RenderSpec(spec)
 	rebuildNav()
 	if #pages > 0 then selectPage(pages[1]) end
 end
-
---==================== 对外 API ====================
 API.WindUI = WindUI
 API.API = API
 API.Notify = Notify
@@ -2421,7 +2140,6 @@ API.Raw = {
 	closeMultiOverlay = closeMultiOverlay,
 }
 API.SelectPage = selectPage
-
 function API.GetWindow() return windowObject end
 function API.AddGroup(title) return makeSection(title) end
 function API.AddPage(group, cfg) return makeSection(group or "分组"):Tab(cfg) end
@@ -2442,7 +2160,6 @@ function API.FlushNav() rebuildNav() end
 function API.SetQuiet(v) quiet = v and true or false end
 function API.ShowToast(t, d, dur) Notify(t, d, dur) end
 function API.SetStatus(text)
-	-- 右下角就绪提示已按要求移除，状态文字不再显示在面板上。
 end
 function API.SetCompact(left, right)
 	if left ~= nil then leadingTitle.Text = tostring(left) end
@@ -2451,8 +2168,6 @@ end
 function API.Expand(t, d) expand(t, d) end
 function API.Collapse() collapse() end
 function API.Flush() rebuildNav() end
-
--- 时钟
 local function updateClock()
 	local now = os.time() + 8 * 3600
 	local d = os.date("!*t", now)
@@ -2460,33 +2175,25 @@ local function updateClock()
 end
 updateClock()
 RunService.Heartbeat:Connect(updateClock)
-
--- 自适应缩放：小屏自动缩小面板，避免超出屏幕
 local function fitScale()
 	local cam = workspace.CurrentCamera
 	local vp = (cam and cam.ViewportSize) or gui.AbsoluteSize
 	if vp.X < 1 or vp.Y < 1 then vp = gui.AbsoluteSize end
-
 	local touch = UserInputService.TouchEnabled
 	local sidePad = touch and 14 or 28
 	local topPad = touch and 58 or 28
 	local bottomPad = touch and 82 or 28
-
 	local availW = math.max(vp.X - sidePad * 2, 180)
 	local availH = math.max(vp.Y - topPad - bottomPad, 180)
 	local s = math.clamp(math.min(availW / S.PanelW, availH / S.PanelH), 0.36, 1)
-
 	panelScale.Scale = s
 	loaderScale.Scale = math.clamp(math.min((vp.X - 28) / S.LoaderW, s), 0.45, 1)
 	islandScale.Scale = math.clamp(math.min(1, vp.X / 820, vp.Y / 560), 0.62, 1)
-
 	if not panelMoved then
 		panelHomePos = UDim2.new(0.5, 0, 0, topPad + availH / 2)
 	end
 end
 pcall(fitScale)
-
--- 转屏/窗口变化时重新适配一次（每 60 帧检查）
 do
 	local tickCount = 0
 	RunService.Heartbeat:Connect(function()
@@ -2495,26 +2202,13 @@ do
 		pcall(fitScale)
 	end)
 end
-
--- 兜底：页面建完就选中第一页
 rebuildNav()
 selectPage(1)
-
 return API
 end)()
-
-
--- ===========================================================================
---  BCNK · Obsidian / Abysall Interface 兼容层
---  把 Obsidian 风格的声明式菜单（CreateWindow / AddTab / AddGroupbox /
---  AddToggle / AddSlider / AddDropdown / AddKeyPicker ...）渲染进灵动岛面板。
---  控件对象保留 Obsidian 的数据契约（.Value / :SetValue / :RunChanged /
---  :AddKeyPicker / :AddTooltip ...），因此上层功能代码无需改动。
--- ===========================================================================
 function BCNK_MakeObsidianLibrary(API, Fallback)
 	local Raw = API.Raw
 	local UserInputService = game:GetService("UserInputService")
-
 	local function stub() end
 	local VERB = {
 		Set = true, Add = true, Get = true, Toggle = true, Update = true, Refresh = true,
@@ -2523,7 +2217,6 @@ function BCNK_MakeObsidianLibrary(API, Fallback)
 		Remove = true, Show = true, Hide = true, Pop = true, Prompt = true, Queue = true,
 		Wait = true, Load = true, Save = true, Make = true, Change = true,
 	}
-
 	local function guard(tbl)
 		return setmetatable(tbl, {
 			__index = function(t, k)
@@ -2547,8 +2240,6 @@ function BCNK_MakeObsidianLibrary(API, Fallback)
 			end,
 		})
 	end
-
-	-- =====================  数据结构  =====================
 	local Library = guard({})
 	Library.Toggles = {}
 	Library.Options = {}
@@ -2570,7 +2261,6 @@ function BCNK_MakeObsidianLibrary(API, Fallback)
 	Library.ScalesOffset = {}
 	Library.TabsList = {}
 	Library.DraggableElements = {}
-
 	Library.OriginalMinSize = Vector2.new(480, 360)
 	Library.MinSize = Vector2.new(480, 360)
 	Library.DPIScale = 1
@@ -2585,7 +2275,6 @@ function BCNK_MakeObsidianLibrary(API, Fallback)
 	Library.ShowToggleFrameInKeybinds = false
 	Library.IsMobile = true
 	Library.DevicePlatform = Enum.Platform.Android
-
 	Library.Scheme = {
 		BackgroundColor = Color3.fromRGB(15, 15, 15),
 		MainColor = Color3.fromRGB(25, 25, 25),
@@ -2599,8 +2288,6 @@ function BCNK_MakeObsidianLibrary(API, Fallback)
 		WhiteColor = Color3.new(1, 1, 1),
 		BackgroundImage = "",
 	}
-
-	-- 键位菜单外壳（部分逻辑会读写它的 Visible / Position）
 	local keybindFrame = guard({
 		Visible = false,
 		Position = UDim2.new(0, 0, 0, 0),
@@ -2610,11 +2297,8 @@ function BCNK_MakeObsidianLibrary(API, Fallback)
 	function keybindFrame:IsA() return false end
 	Library.KeybindFrame = keybindFrame
 	Library.KeybindMenu = nil
-
-	-- =====================  元素对象  =====================
 	local ELEMENT = {}
 	local addKeyPicker, addColorPicker
-
 	local function newElement(kind, islandEl, cfg)
 		cfg = cfg or {}
 		local el = {
@@ -2656,7 +2340,6 @@ function BCNK_MakeObsidianLibrary(API, Fallback)
 			end,
 		})
 	end
-
 	function ELEMENT:RunChanged(...)
 		if self.Disabled then return end
 		local fn = rawget(self, "_changed")
@@ -2665,7 +2348,6 @@ function BCNK_MakeObsidianLibrary(API, Fallback)
 			if not ok then warn("[BCNK] " .. tostring(self.Type) .. " callback: " .. tostring(err)) end
 		end
 	end
-
 	function ELEMENT:SetValue(v)
 		local i = self._island
 		if not i then return end
@@ -2686,14 +2368,12 @@ function BCNK_MakeObsidianLibrary(API, Fallback)
 		end
 		self:RunChanged()
 	end
-
 	function ELEMENT:SetValueRGB(c)
 		if self._island and typeof(c) == "Color3" then
 			pcall(function() self._island:Set(c) end)
 		end
 		self:RunChanged()
 	end
-
 	function ELEMENT:SetHSVFromRGB(c) return c end
 	function ELEMENT:SetValues(list)
 		local out = {}
@@ -2730,10 +2410,7 @@ function BCNK_MakeObsidianLibrary(API, Fallback)
 	end
 	function ELEMENT:Display() end
 	function ELEMENT:Refresh() end
-
-	-- =====================  键位  =====================
 	local keyPickers = {}
-
 	addKeyPicker = function(parentToggle, idx, info)
 		info = info or {}
 		local defaultKey = info.Default or "None"
@@ -2758,8 +2435,6 @@ function BCNK_MakeObsidianLibrary(API, Fallback)
 		if idx then Library.Options[idx] = kp end
 		return kp
 	end
-
-	-- =====================  颜色  =====================
 	addColorPicker = function(parentEl, idx, info)
 		info = info or {}
 		local page = parentEl and (parentEl._page or (parentEl.Parent and parentEl.Parent._page)) or currentPageRef
@@ -2780,11 +2455,8 @@ function BCNK_MakeObsidianLibrary(API, Fallback)
 		end
 		return cp
 	end
-
-	-- =====================  分组 / 页面  =====================
 	local currentPageRef = nil
 	local usedTitles = {}
-
 	local function uniqueTitle(base)
 		local name = tostring(base or "分组")
 		if not usedTitles[name] then
@@ -2794,7 +2466,6 @@ function BCNK_MakeObsidianLibrary(API, Fallback)
 		usedTitles[name] = usedTitles[name] + 1
 		return ("%s · %d"):format(name, usedTitles[name])
 	end
-
 	local function normalizeValues(list)
 		local out = {}
 		if type(list) ~= "table" then return out end
@@ -2815,9 +2486,7 @@ function BCNK_MakeObsidianLibrary(API, Fallback)
 		end
 		return out
 	end
-
-	local addGroupbox -- forward
-
+	local addGroupbox
 	local function makeGroupbox(tab, name, side)
 		local pageTitle = uniqueTitle(name)
 		local page = Raw.newPage(tab._group, pageTitle)
@@ -2831,7 +2500,6 @@ function BCNK_MakeObsidianLibrary(API, Fallback)
 		})
 		tab.Groupboxes[tostring(name or "分组")] = G
 		page.groupbox = G
-
 		function G:AddToggle(idx, info)
 			if type(info) == "function" then info = { Callback = info } end
 			info = info or {}
@@ -2861,7 +2529,6 @@ function BCNK_MakeObsidianLibrary(API, Fallback)
 			Library.Toggles[idx] = el
 			return el
 		end
-
 		function G:AddSlider(idx, info)
 			info = info or {}
 			if type(idx) == "table" then
@@ -2895,7 +2562,6 @@ function BCNK_MakeObsidianLibrary(API, Fallback)
 			Library.Options[idx] = el
 			return el
 		end
-
 		function G:AddDropdown(idx, info)
 			info = info or {}
 			if type(idx) == "table" then
@@ -2906,7 +2572,6 @@ function BCNK_MakeObsidianLibrary(API, Fallback)
 			local values = normalizeValues(info.Values or info.Options or {})
 			local callback = info.Callback
 			local isMulti = info.Multi == true
-
 			local islandEl
 			if isMulti then
 				local mdef = info.Default
@@ -2946,7 +2611,6 @@ function BCNK_MakeObsidianLibrary(API, Fallback)
 					end,
 				})
 			end
-
 			local el = newElement("Dropdown", islandEl, {
 				Text = info.Text or idx,
 				Tooltip = info.Tooltip,
@@ -2959,7 +2623,6 @@ function BCNK_MakeObsidianLibrary(API, Fallback)
 			Library.Options[idx] = el
 			return el
 		end
-
 		function G:AddButton(idx, info)
 			if type(idx) == "table" then
 				info = idx
@@ -2986,7 +2649,6 @@ function BCNK_MakeObsidianLibrary(API, Fallback)
 			el._page = page
 			return el
 		end
-
 		function G:AddLabel(text, wrap)
 			local content = text
 			local cfg = {}
@@ -3013,15 +2675,12 @@ function BCNK_MakeObsidianLibrary(API, Fallback)
 			end
 			return el
 		end
-
 		function G:AddDivider(text)
 			Raw.addParagraph(page, tostring((type(text) == "table" and (text.Text or "")) or text or ""), nil)
 			return G
 		end
-
 		function G:AddColorPicker(idx, info) return addColorPicker(G, idx, info) end
 		function G:AddKeyPicker(idx, info) return addKeyPicker(G, idx, info) end
-
 		function G:AddInput(idx, info)
 			info = info or {}
 			if type(idx) == "table" then
@@ -3044,7 +2703,6 @@ function BCNK_MakeObsidianLibrary(API, Fallback)
 			Library.Options[idx] = el
 			return el
 		end
-
 		function G:AddImage(name, info)
 			info = info or {}
 			Raw.addParagraph(page, tostring(info.Text or name or ""), nil)
@@ -3052,14 +2710,10 @@ function BCNK_MakeObsidianLibrary(API, Fallback)
 			el._page = page
 			return el
 		end
-
 		function G:AddTooltip(cfg) return G end
 		function G:AddDependencyBox() return G end
-
 		return G
 	end
-
-	-- =====================  标签页  =====================
 	local function makeTab(window, name, icon)
 		local tabName = tostring(name or "页面")
 		local group = Raw.newGroup(tabName)
@@ -3075,7 +2729,6 @@ function BCNK_MakeObsidianLibrary(API, Fallback)
 		window.Tabs[#window.Tabs + 1] = Tab
 		Library.Tabs[#Library.Tabs + 1] = Tab
 		table.insert(Library.TabsList, Tab)
-
 		function Tab:AddLeftGroupbox(gname) return makeGroupbox(self, gname, "Left") end
 		function Tab:AddRightGroupbox(gname) return makeGroupbox(self, gname, "Right") end
 		function Tab:AddGroupbox(cfg)
@@ -3107,8 +2760,6 @@ function BCNK_MakeObsidianLibrary(API, Fallback)
 		end
 		return Tab
 	end
-
-	-- =====================  窗口  =====================
 	local Window
 	local fakeMain = guard({
 		Visible = true,
@@ -3118,7 +2769,6 @@ function BCNK_MakeObsidianLibrary(API, Fallback)
 	function fakeMain:GetDescendants() return {} end
 	function fakeMain:IsA() return false end
 	function fakeMain:FindFirstChild() return nil end
-
 	function Library:CreateWindow(cfg)
 		cfg = cfg or {}
 		local win = guard({
@@ -3131,7 +2781,6 @@ function BCNK_MakeObsidianLibrary(API, Fallback)
 		})
 		win.Options = Library.Options
 		win.Toggles = Library.Toggles
-
 		function win:AddTab(name, icon) return makeTab(win, name, icon) end
 		function win:SelectTab(index)
 			local tab = type(index) == "number" and win.Tabs[index] or index
@@ -3148,13 +2797,10 @@ function BCNK_MakeObsidianLibrary(API, Fallback)
 		function win:Notify(c)
 			Library:Notify(c)
 		end
-
 		Window = win
 		Library.Window = win
 		return win
 	end
-
-	-- =====================  库级方法  =====================
 	function Library:Notify(...)
 		local info = select(1, ...)
 		local title, desc
@@ -3170,7 +2816,6 @@ function BCNK_MakeObsidianLibrary(API, Fallback)
 		end
 		pcall(API.Notify, title, desc)
 	end
-
 	function Library:Unload()
 		if Library.Unloaded then return end
 		Library.Unloaded = true
@@ -3179,7 +2824,6 @@ function BCNK_MakeObsidianLibrary(API, Fallback)
 		end)
 		pcall(API.Destroy)
 	end
-
 	function Library:SafeCallback(fn, ...)
 		if type(fn) == "function" then
 			local ok, err = pcall(fn, ...)
@@ -3188,7 +2832,6 @@ function BCNK_MakeObsidianLibrary(API, Fallback)
 		end
 		return false
 	end
-
 	function Library:Toggle(value)
 		if value == true then
 			API.OpenPanel()
@@ -3272,8 +2915,6 @@ function BCNK_MakeObsidianLibrary(API, Fallback)
 	end
 	function Library:GetCurrentConfig() return nil end
 	function Library:Dialog() end
-
-	-- =====================  预设设置项（主题系统依赖）  =====================
 	local function preset(key, typeName, value)
 		local el = newElement(typeName, nil, { Text = key })
 		rawset(el, "_value", value)
@@ -3288,8 +2929,6 @@ function BCNK_MakeObsidianLibrary(API, Fallback)
 	preset("BackgroundColor", "ColorPicker", Library.Scheme.BackgroundColor)
 	preset("OutlineColor", "ColorPicker", Library.Scheme.OutlineColor)
 	preset("Scheme1", "ColorPicker", Library.Scheme.AccentColor)
-
-	-- =====================  键位监听  =====================
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if processed then return end
 		if not input.KeyCode then return end
@@ -3308,19 +2947,13 @@ function BCNK_MakeObsidianLibrary(API, Fallback)
 			end
 		end
 	end)
-
 	Library.__keyPickers = keyPickers
 	return Library
 end
-
---------------------------------------------------------------------------
---  轻量确认框（替代 Obsidian 的 Dialog）
---------------------------------------------------------------------------
 function BCNK_ObsidianDialog(API, cfg)
 	cfg = cfg or {}
 	local gui = API.Gui
 	local dialog = { Dismissed = false }
-
 	local backdrop = Instance.new("TextButton")
 	backdrop.Name = "BCNK_Dialog"
 	backdrop.Text = ""
@@ -3331,7 +2964,6 @@ function BCNK_ObsidianDialog(API, cfg)
 	backdrop.Size = UDim2.new(1, 0, 1, 0)
 	backdrop.ZIndex = 90
 	backdrop.Parent = gui
-
 	local card = Instance.new("Frame")
 	card.AnchorPoint = Vector2.new(0.5, 0.5)
 	card.Position = UDim2.new(0.5, 0, 0.5, 0)
@@ -3343,7 +2975,6 @@ function BCNK_ObsidianDialog(API, cfg)
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0, 16)
 	corner.Parent = card
-
 	local title = Instance.new("TextLabel")
 	title.BackgroundTransparency = 1
 	title.Position = UDim2.new(0, 18, 0, 16)
@@ -3355,7 +2986,6 @@ function BCNK_ObsidianDialog(API, cfg)
 	title.Text = tostring(cfg.Title or "确认")
 	title.ZIndex = 92
 	title.Parent = card
-
 	local desc = Instance.new("TextLabel")
 	desc.BackgroundTransparency = 1
 	desc.Position = UDim2.new(0, 18, 0, 48)
@@ -3368,12 +2998,10 @@ function BCNK_ObsidianDialog(API, cfg)
 	desc.Text = tostring(cfg.Description or "")
 	desc.ZIndex = 92
 	desc.Parent = card
-
 	function dialog:Dismiss()
 		self.Dismissed = true
 		if backdrop then backdrop:Destroy() end
 	end
-
 	local buttons = {}
 	for name, def in pairs(cfg.FooterButtons or {}) do
 		table.insert(buttons, { Name = name, Def = def })
@@ -3381,7 +3009,6 @@ function BCNK_ObsidianDialog(API, cfg)
 	table.sort(buttons, function(a, b)
 		return (tonumber(a.Def.Order) or 0) < (tonumber(b.Def.Order) or 0)
 	end)
-
 	local x = 18
 	for _, item in ipairs(buttons) do
 		local btn = Instance.new("TextButton")
@@ -3400,7 +3027,6 @@ function BCNK_ObsidianDialog(API, cfg)
 		bc.CornerRadius = UDim.new(0, 8)
 		bc.Parent = btn
 		x = x + 104
-
 		btn.MouseButton1Click:Connect(function()
 			dialog:Dismiss()
 			if type(item.Def.Callback) == "function" then
@@ -3408,29 +3034,21 @@ function BCNK_ObsidianDialog(API, cfg)
 			end
 		end)
 	end
-
 	return dialog
 end
-
-
--- ===== Environment 执行器兼容层 =====
-
 local __Environment = (function()
 local Environment = {}
 local Log = {}
 local Tested = 0
 local Failed = 0
 local Passed = 0
-
 local BrokenFeatures = {
 	["Volcano"] = {"run_on_actor", "oth"},
 	["Opiumware"] = {"gethiddenproperty"},
 	["Solara"] = {"require"},
 	["Xeno"] = {"require"},
 }
-
 local RootEnv = getfenv(0)
-
 local function GetGlobal(Path)
 	local Value = RootEnv
 	while Value ~= nil and Path ~= "" do
@@ -3440,21 +3058,17 @@ local function GetGlobal(Path)
 	end
 	return Value
 end
-
 local Global = setmetatable({}, {
 	__index = function(Self, Name)
 		return GetGlobal(Name)
 	end,
 })
-
 local Services = setmetatable({}, {
 	__index = function(Self, Name)
 		return game:GetService(Name)
 	end,
 })
-
 local Results = {}
-
 local function AddResult(Name, Text, DidPass)
 	table.insert(Results, Text)
 	Log[Name] = {
@@ -3462,7 +3076,6 @@ local function AddResult(Name, Text, DidPass)
 		Reason = Text,
 	}
 end
-
 Environment.Results = Results
 Environment.PrintResults = function()
 	local Executor = Environment.identifyexecutor and Environment.identifyexecutor() or "Unknown"
@@ -3475,11 +3088,9 @@ Environment.PrintResults = function()
 	print("Tests Passed: " .. Passed .. "/" .. Tested)
 	print("Test Score: " .. math.floor((Passed / Tested) * 100 + 0.5) .. "%")
 end
-
 local function RunTest(Name, Test, InternalName)
 	local TimedOut = false
 	Tested = Tested + 1
-
 	local ExecutorName = Global.identifyexecutor and Global.identifyexecutor() or "Unknown"
 	local BrokenList = BrokenFeatures[ExecutorName]
 	if BrokenList and table.find(BrokenList, Name) then
@@ -3487,17 +3098,14 @@ local function RunTest(Name, Test, InternalName)
 		Failed = Failed + 1
 		return
 	end
-
 	local TargetGlobal = Global[Name]
 	if not TargetGlobal then
 		AddResult(Name, "❌ " .. Name .. " failed: function is nil", false)
 		Failed = Failed + 1
 		return
 	end
-
 	local Time = 0
 	local Finished = false
-
 	task.spawn(function()
 		local Success, Result = pcall(Test)
 		if not TimedOut then
@@ -3513,7 +3121,6 @@ local function RunTest(Name, Test, InternalName)
 		end
 		Finished = true
 	end)
-
 	while not Finished do
 		Time = Time + 1
 		if Time > 100 then
@@ -3525,14 +3132,12 @@ local function RunTest(Name, Test, InternalName)
 		task.wait(0.1)
 	end
 end
-
 RunTest("getgenv", function()
 	assert(typeof(Global.getgenv()) == "table", "Did not return a table")
 	Global.getgenv().Example = "Test"
 	assert(Example == "Test", "Failed to set a global variable")
 	Global.getgenv().Example = nil
 end)
-
 RunTest("getrenv", function()
 	assert(Environment.getgenv, "getgenv is required to test")
 	local Env = Global.getrenv()
@@ -3545,7 +3150,6 @@ RunTest("getrenv", function()
 	end)
 	assert(Success == false, "Should error when calling loadstring from roblox environment")
 end)
-
 RunTest("getgc", function()
 	local TestFunction = function()
 		return 10
@@ -3558,11 +3162,9 @@ RunTest("getgc", function()
 	assert(not table.find(NoTables, TestTable), "Should not return a table when called with false")
 	assert(table.find(NoTables, TestFunction), "Failed to find a function")
 end)
-
 RunTest("identifyexecutor", function()
 	assert(typeof(Global.identifyexecutor()) == "string", "Did not return a string")
 end)
-
 RunTest("cloneref", function()
 	local TestPart = Instance.new("Part")
 	local Clone = Global.cloneref(TestPart)
@@ -3572,7 +3174,6 @@ RunTest("cloneref", function()
 	assert(Clone.Name == "Test", "Changing the original did not change the clone")
 	TestPart:Destroy()
 end)
-
 RunTest("gethui", function()
 	local Hui = Global.gethui()
 	assert(typeof(Hui) == "Instance", "Should return an instance")
@@ -3581,7 +3182,6 @@ RunTest("gethui", function()
 		error("Did not return a valid gui container")
 	end
 end)
-
 RunTest("getcallbackvalue", function()
 	local TestBindable = Instance.new("BindableFunction")
 	TestBindable.OnInvoke = function(Value)
@@ -3595,7 +3195,6 @@ RunTest("getcallbackvalue", function()
 	TestBindable:Destroy()
 	assert(Success, Result)
 end)
-
 RunTest("getinstances", function()
 	local TestPart1 = Instance.new("Part")
 	local TestPart2 = Instance.new("Part", Services.Workspace)
@@ -3607,7 +3206,6 @@ RunTest("getinstances", function()
 	assert(Found2, "Did not return an instance")
 	assert(Found1, "Did not return an instance parented to nil")
 end)
-
 RunTest("getnilinstances", function()
 	local TestPart1 = Instance.new("Part")
 	local TestPart2 = Instance.new("Part", Services.Workspace)
@@ -3619,7 +3217,6 @@ RunTest("getnilinstances", function()
 	assert(not FoundParented, "Returned an instance not parented to nil")
 	assert(FoundNil, "Did not return an instance parented to nil")
 end)
-
 RunTest("fireproximityprompt", function()
 	local TestPart = Instance.new("Part", Services.Workspace)
 	local TestPrompt = Instance.new("ProximityPrompt", TestPart)
@@ -3637,7 +3234,6 @@ RunTest("fireproximityprompt", function()
 	TestPart:Destroy()
 	assert(Fired == true, "Failed to fire a proximity prompt")
 end)
-
 RunTest("fireclickdetector", function()
 	local TestPart = Instance.new("Part", Services.Workspace)
 	local TestClick = Instance.new("ClickDetector", TestPart)
@@ -3655,7 +3251,6 @@ RunTest("fireclickdetector", function()
 	TestPart:Destroy()
 	assert(Fired == true, "Failed to fire a click detector")
 end)
-
 RunTest("firetouchinterest", function()
 	local TestPart1 = Instance.new("Part", Services.Workspace)
 	TestPart1.Position = Vector3.new(0, 1000, 0)
@@ -3680,7 +3275,6 @@ RunTest("firetouchinterest", function()
 	TestPart2:Destroy()
 	assert(Fired == true, "Failed to fire a touch interest")
 end)
-
 RunTest("clonefunction", function()
 	local TestFunction = function()
 		return 10
@@ -3689,7 +3283,6 @@ RunTest("clonefunction", function()
 	assert(TestFunction ~= TestClone, "Returned the original function")
 	assert(TestFunction() == TestClone(), "Clone did not return the same as the original")
 end)
-
 RunTest("newcclosure", function()
 	local TestFunction = function()
 		return 10
@@ -3700,7 +3293,6 @@ RunTest("newcclosure", function()
 	assert(TestC() == 10, "Did not return the correct value")
 	assert(debug.info(TestC, "s") == "[C]", "Did not return a C function")
 end)
-
 RunTest("hookfunction", function()
 	local TestFunction = function()
 		return 10
@@ -3719,7 +3311,6 @@ RunTest("hookfunction", function()
 	assert(Old() == 10, "Did not return the original function")
 	assert(OldC() == 25, "Did not return the original C function")
 end)
-
 RunTest("restorefunction", function()
 	assert(Environment.hookfunction, "hookfunction is required to test")
 	local TestFunction = function()
@@ -3732,7 +3323,6 @@ RunTest("restorefunction", function()
 	Global.restorefunction(TestFunction)
 	assert(TestFunction() == 10, "Failed to unhook a function")
 end)
-
 RunTest("isfunctionhooked", function()
 	assert(Environment.hookfunction, "hookfunction is required to test")
 	assert(Environment.restorefunction, "restorefunction is required to test")
@@ -3747,7 +3337,6 @@ RunTest("isfunctionhooked", function()
 	Global.restorefunction(TestFunction)
 	assert(Global.isfunctionhooked(TestFunction) == false, "Did not return false for an unhooked function")
 end)
-
 RunTest("isexecutorclosure", function()
 	assert(Environment.newcclosure, "newcclosure is required to test")
 	local TestFunction = function()
@@ -3759,7 +3348,6 @@ RunTest("isexecutorclosure", function()
 	assert(Global.isexecutorclosure(warn) == false, "Did not return false for a Roblox global")
 	assert(Global.isexecutorclosure(TestC) == true, "Did not return true for an executor C function")
 end)
-
 RunTest("getnamecallmethod", function()
 	pcall(function()
 		game:ExampleNamecall()
@@ -3767,7 +3355,6 @@ RunTest("getnamecallmethod", function()
 	assert(typeof(Global.getnamecallmethod()) == "string", "Did not return a string")
 	assert(Global.getnamecallmethod() == "ExampleNamecall", "Did not return the correct method")
 end)
-
 RunTest("hookmetamethod", function()
 	assert(Environment.getnamecallmethod, "getnamecallmethod is required to test")
 	assert(Environment.newcclosure, "newcclosure is required to test")
@@ -3781,13 +3368,11 @@ RunTest("hookmetamethod", function()
 	end))
 	assert(TestTable.Example == "hooked", "Failed to hook a metamethod")
 end)
-
 RunTest("getrawmetatable", function()
 	local TestTable = { __metatable = "Locked!" }
 	local TestObject = setmetatable({}, TestTable)
 	assert(Global.getrawmetatable(TestObject) == TestTable, "Did not return the metatable")
 end)
-
 RunTest("setrawmetatable", function()
 	assert(Environment.getrawmetatable, "getrawmetatable is required to test")
 	local TestTable = { __metatable = "Locked!" }
@@ -3799,14 +3384,12 @@ RunTest("setrawmetatable", function()
 	})
 	assert(TestObject.Example == "Edited!", "Failed to set the metatable")
 end)
-
 RunTest("isreadonly", function()
 	local TestTable = {}
 	local FrozenTable = table.freeze({})
 	assert(Global.isreadonly(TestTable) == false, "Did not return false for a writeable table")
 	assert(Global.isreadonly(FrozenTable) == true, "Did not return true for a readonly table")
 end)
-
 RunTest("setreadonly", function()
 	assert(Environment.isreadonly, "isreadonly is required to test")
 	local TestTable = { Value = 10 }
@@ -3815,7 +3398,6 @@ RunTest("setreadonly", function()
 	TestTable.Value = 100
 	assert(Global.isreadonly(TestTable) == false, "Failed to set readonly")
 end)
-
 RunTest("Drawing.new", function()
 	assert(typeof(Global.Drawing.new) == "function", "Drawing.new is not a function")
 	local NewShape = Global.Drawing.new("Circle")
@@ -3826,51 +3408,41 @@ RunTest("Drawing.new", function()
 	NewShape.NumSides = 10
 	NewShape:Remove()
 end, "Drawing_New")
-
 RunTest("Drawing.Fonts", function()
 	assert(typeof(Global.Drawing.Fonts) == "table", "Drawing.Fonts is not a table")
 end, "Drawing_Fonts")
-
 RunTest("writefile", function()
 	Global.writefile("BCNK_Test_File", "example")
 	assert(Global.isfile("BCNK_Test_File") == true, "Failed to create a file")
 	assert(Global.readfile("BCNK_Test_File") == "example", "File does not contain expected data")
 end)
-
 RunTest("isfile", function()
 	assert(Global.isfile("BCNK_Test_File") == true, "Did not return true for a valid file")
 end)
-
 RunTest("readfile", function()
 	assert(Global.readfile("BCNK_Test_File") == "example", "Did not return the expected data")
 end)
-
 RunTest("appendfile", function()
 	Global.appendfile("BCNK_Test_File", "_appended")
 	assert(Global.readfile("BCNK_Test_File") == "example_appended", "Failed to append content to a file")
 end)
-
 RunTest("loadfile", function()
 	Global.writefile("BCNK_Test_Load", [[return 25]])
 	assert(Global.loadfile("BCNK_Test_Load")() == 25, "Failed to load and execute a file")
 end)
-
 RunTest("delfile", function()
 	Global.delfile("BCNK_Test_File")
 	Global.delfile("BCNK_Test_Load")
 	assert(Global.isfile("BCNK_Test_File") == false, "Failed to delete a file")
 end)
-
 RunTest("makefolder", function()
 	Global.makefolder("BCNK_Test_Folder")
 	assert(Global.isfolder("BCNK_Test_Folder") == true, "Failed to create a folder")
 end)
-
 RunTest("delfolder", function()
 	Global.delfolder("BCNK_Test_Folder")
 	assert(Global.isfolder("BCNK_Test_Folder") == false, "Failed to delete a folder")
 end)
-
 RunTest("listfiles", function()
 	Global.makefolder("BCNK_ListFiles_Test")
 	Global.writefile("BCNK_ListFiles_Test/Test1", "test 1")
@@ -3891,7 +3463,6 @@ RunTest("listfiles", function()
 	assert(Found1 == true, "Did not return the first file")
 	assert(Found2 == true, "Did not return the second file")
 end)
-
 RunTest("getcustomasset", function()
 	assert(Environment.writefile, "writefile is required to test")
 	local Content = ""
@@ -3910,14 +3481,12 @@ RunTest("getcustomasset", function()
 	assert(string.find(Asset, "rbxasset://"), "Should return an rbxasset id")
 	assert(IsLoaded == true, "Failed to load a PNG image")
 end)
-
 RunTest("gethiddenproperty", function()
 	local TestPart = Instance.new("Part")
 	local Value = Global.gethiddenproperty(TestPart, "NetworkIsSleeping")
 	TestPart:Destroy()
 	assert(Value == false, "Did not return the correct property value")
 end)
-
 RunTest("sethiddenproperty", function()
 	assert(Environment.gethiddenproperty, "gethiddenproperty is required to test")
 	local TestPart = Instance.new("Part")
@@ -3926,14 +3495,12 @@ RunTest("sethiddenproperty", function()
 	TestPart:Destroy()
 	assert(Value == true, "Failed to set a hidden property")
 end)
-
 RunTest("getthreadidentity", function()
 	local Identity = Global.getthreadidentity()
 	assert(typeof(Identity) == "number", "Did not return a number")
 	assert(Identity > 0, "Returned an invalid identity")
 	assert(Identity < 9, "Returned an invalid identity")
 end)
-
 RunTest("setthreadidentity", function()
 	assert(Environment.getthreadidentity, "getthreadidentity is needed to test")
 	local Old = Global.getthreadidentity()
@@ -3941,33 +3508,27 @@ RunTest("setthreadidentity", function()
 	assert(Services.CoreGui == nil, "Capabilities do not match set identity")
 	Global.setthreadidentity(Old)
 end)
-
 RunTest("isnetworkowner", function()
 	local Test = Instance.new("Part", Services.Workspace)
 	local RootPart = Services.Players.LocalPlayer.Character.HumanoidRootPart
 	local TestPart
-
 	for _, Part in ipairs(Services.Workspace:GetDescendants()) do
 		if Part:IsA("BasePart") and Part.Anchored then
 			TestPart = Part
 			break
 		end
 	end
-
 	RootPart.Anchored = true
 	local IsOwned = Global.isnetworkowner(RootPart)
 	RootPart.Anchored = false
-
 	local IsClientOwned = Global.isnetworkowner(Test)
 	local IsNotOwned = TestPart and Global.isnetworkowner(TestPart)
 	Test:Destroy()
-
 	assert(TestPart ~= nil, "Skipped, no anchored part to test with")
 	assert(IsClientOwned == true, "Did not return true for a client owned part")
 	assert(IsNotOwned == false, "Did not return false for a non client owned part")
 	assert(IsOwned == true, "Did not return true for a client owned anchored part")
 end)
-
 RunTest("firesignal", function()
 	local TestEvent = Instance.new("RemoteEvent")
 	local Fired = false
@@ -3991,7 +3552,6 @@ RunTest("firesignal", function()
 	assert(Value2 == 10, "Fired signal with incorrect data")
 	assert(Value3 == true, "Fired signal with incorrect data")
 end)
-
 RunTest("replicatesignal", function()
 	local TestButton = Instance.new("Frame")
 	Global.replicatesignal(TestButton.MouseWheelForward, 69, 420)
@@ -4002,7 +3562,6 @@ RunTest("replicatesignal", function()
 	TestButton:Destroy()
 	assert(Success == false, "Did not throw an error with invalid arguments")
 end)
-
 RunTest("getconnections", function()
 	local Fired = false
 	local Connection = game.ChildAdded:Connect(function(Child)
@@ -4021,7 +3580,6 @@ RunTest("getconnections", function()
 	Connection:Disconnect()
 	assert(Fired == true, "Failed to fire a connection's signals")
 end)
-
 RunTest("require", function()
 	local TestScript = Global.require(Services.Players.LocalPlayer.PlayerScripts.PlayerModule)
 	assert(typeof(TestScript) == "table", "Did not return a table")
@@ -4034,13 +3592,8 @@ RunTest("require", function()
 	TestScript.GetControls = Original
 	TestScript = nil
 end)
-
 return Environment
-
 end)()
-
--- ===== ESP 渲染库 =====
-
 local __ESP = (function()
 local Library = {
 	Font = Enum.Font.RobotoCondensed,
@@ -4063,7 +3616,6 @@ local Library = {
 	DistanceSizeRatio = 1,
 	OutlineColor = Color3.fromRGB(255, 255, 255),
 	RainbowColor = Color3.fromRGB(255, 255, 255),
-
 	ElementsEnabled = {},
 	TransparencyEnabled = {},
 	Highlights = {},
@@ -4077,14 +3629,12 @@ local Library = {
 	Objects = {},
 	TotalObjects = {},
 }
-
 local RainbowState = {
 	HueSetup = 0,
 	Hue = 0,
 	Step = 0,
 	Color = Color3.new(),
 }
-
 local CloneReference = cloneref or function(O) return O end
 local Players = CloneReference(game:GetService("Players"))
 local CoreGui = getgenv and CloneReference(game:GetService("CoreGui")) or Players.LocalPlayer.PlayerGui
@@ -4094,14 +3644,12 @@ local TweenService = CloneReference(game:GetService("TweenService"))
 local UserInputService = CloneReference(game:GetService("UserInputService"))
 local Debris = CloneReference(game:GetService("Debris"))
 local LocalPlayer = Players.LocalPlayer
-
 local function GetHiddenUI()
 	if gethui then return gethui() end
 	local Folder = Instance.new("Folder", CoreGui)
 	Folder.Name = ("%032x"):format(math.random(0, 2^31))
 	return Folder
 end
-
 function Library:GenerateRandomString()
 	local Chars = {}
 	local Pool = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
@@ -4112,38 +3660,31 @@ function Library:GenerateRandomString()
 	end
 	return table.concat(Chars)
 end
-
 local HiddenUI = GetHiddenUI()
 local Camera = Workspace.CurrentCamera
-
 local ScreenGui = Instance.new("ScreenGui")
 ScreenGui.ResetOnSpawn = false
 ScreenGui.IgnoreGuiInset = true
 ScreenGui.Name = Library:GenerateRandomString()
 ScreenGui.Parent = HiddenUI
-
 local HighlightsFolder = Instance.new("Folder")
 HighlightsFolder.Name = Library:GenerateRandomString()
 HighlightsFolder.Parent = ScreenGui
-
 local BillboardsFolder = Instance.new("Folder")
 BillboardsFolder.Name = Library:GenerateRandomString()
 BillboardsFolder.Parent = ScreenGui
-
 local TracersFrame = Instance.new("Frame")
 TracersFrame.Size = UDim2.new(1, 0, 1, 0)
 TracersFrame.BackgroundTransparency = 1
 TracersFrame.Visible = false
 TracersFrame.Name = Library:GenerateRandomString()
 TracersFrame.Parent = ScreenGui
-
 local ArrowsFrame = Instance.new("Frame")
 ArrowsFrame.Size = UDim2.new(1, 0, 1, 0)
 ArrowsFrame.BackgroundTransparency = 1
 ArrowsFrame.Visible = false
 ArrowsFrame.Name = Library:GenerateRandomString()
 ArrowsFrame.Parent = ScreenGui
-
 local ArrowTemplate = Instance.new("ImageLabel")
 ArrowTemplate.Image = "rbxassetid://16368985219"
 ArrowTemplate.Size = UDim2.new(0, 50, 0, 50)
@@ -4154,42 +3695,35 @@ local ArrowConstraint = Instance.new("UIAspectRatioConstraint")
 ArrowConstraint.AspectRatio = 1
 ArrowConstraint.Name = Library:GenerateRandomString()
 ArrowConstraint.Parent = ArrowTemplate
-
 local TweenInfoQuad = TweenInfo.new(0, Enum.EasingStyle.Quad)
 local function MakeTween(Instance_, Props)
 	local Info = TweenInfo.new(Library.FadeTime, Enum.EasingStyle.Quad)
 	return TweenService:Create(Instance_, Info, Props)
 end
-
 local function PlayTween(Instance_, Props)
 	MakeTween(Instance_, Props):Play()
 end
-
 local function DestroyObjectData(Object)
 	local Highlight = Library.Highlights[Object]
 	if Highlight then
 		Highlight:Destroy()
 		Library.Highlights[Object] = nil
 	end
-
 	local Frame = Library.Frames[Object]
 	if Frame then
 		Frame:Destroy()
 		Library.Frames[Object] = nil
 	end
-
 	local LineData = Library.Lines[Object]
 	if LineData then
 		if LineData[1] then LineData[1]:Destroy() end
 		Library.Lines[Object] = nil
 	end
-
 	local Arrow = Library.ArrowsTable[Object]
 	if Arrow then
 		Arrow:Destroy()
 		Library.ArrowsTable[Object] = nil
 	end
-
 	local Conns = Library.ConnectionsTable[Object]
 	if Conns then
 		for _, Conn in ipairs(Conns) do
@@ -4197,14 +3731,12 @@ local function DestroyObjectData(Object)
 		end
 		Library.ConnectionsTable[Object] = nil
 	end
-
 	Library.Labels[Object] = nil
 	Library.ColorTable[Object] = nil
 	Library.TextTable[Object] = nil
 	Library.ElementsEnabled[Object] = nil
 	Library.TransparencyEnabled[Object] = nil
 	Library.Objects[Object] = nil
-
 	for Idx = #Library.TotalObjects, 1, -1 do
 		if Library.TotalObjects[Idx] == Object then
 			table.remove(Library.TotalObjects, Idx)
@@ -4212,21 +3744,17 @@ local function DestroyObjectData(Object)
 		end
 	end
 end
-
 function Library:AddESP(Parameters)
 	local Object = Parameters.Object
 	if Library.ElementsEnabled[Object] == true or Library.Unloaded == true then return end
 	if not Object:IsA("BasePart") and not Object:IsA("Model") then return end
-
 	Library.ElementsEnabled[Object] = true
 	Library.TransparencyEnabled[Object] = false
 	Library.ConnectionsTable[Object] = Library.ConnectionsTable[Object] or {}
-
 	if Library.Highlights[Object] then
 		Library.Highlights[Object]:Destroy()
 		Library.Highlights[Object] = nil
 	end
-
 	local Highlight = Instance.new("Highlight")
 	Highlight.FillTransparency = 1
 	Highlight.OutlineTransparency = 1
@@ -4235,7 +3763,6 @@ function Library:AddESP(Parameters)
 	Highlight.Adornee = Object
 	Highlight.Parent = HighlightsFolder
 	Library.Highlights[Object] = Highlight
-
 	local TextFrame = Instance.new("Frame")
 	TextFrame.Visible = false
 	TextFrame.Name = Library:GenerateRandomString()
@@ -4243,7 +3770,6 @@ function Library:AddESP(Parameters)
 	TextFrame.BackgroundTransparency = 1
 	TextFrame.AnchorPoint = Vector2.new(0.5, 0.5)
 	TextFrame.Parent = BillboardsFolder
-
 	local TextLabel = Instance.new("TextLabel")
 	TextLabel.Name = Library:GenerateRandomString()
 	TextLabel.BackgroundTransparency = 1
@@ -4256,71 +3782,58 @@ function Library:AddESP(Parameters)
 	TextLabel.RichText = true
 	TextLabel.TextColor3 = Parameters.Color
 	TextLabel.Parent = TextFrame
-
 	Library.Frames[Object] = TextFrame
 	Library.Labels[Object] = TextLabel
 	Library.ColorTable[Object] = Parameters.Color
 	Library.TextTable[Object] = Parameters.Text
 	Library.Objects[Object] = Object
 	table.insert(Library.TotalObjects, Object)
-
 	PlayTween(Highlight, { FillTransparency = Library.FillTransparency })
 	PlayTween(Highlight, { OutlineTransparency = Library.OutlineTransparency })
-
 	local TextFadeIn = MakeTween(TextLabel, { TextTransparency = Library.TextTransparency })
 	TextFadeIn.Completed:Once(function()
 		Library.TransparencyEnabled[Object] = true
 	end)
 	TextFadeIn:Play()
 	PlayTween(TextLabel, { TextStrokeTransparency = Library.TextOutlineTransparency })
-
 	local LineFrame = Instance.new("Frame")
 	LineFrame.Size = UDim2.new(0, 0, 0, 0)
 	LineFrame.BackgroundTransparency = 1
 	LineFrame.AnchorPoint = Vector2.new(0.5, 0.5)
 	LineFrame.Name = Library:GenerateRandomString()
 	LineFrame.Parent = TracersFrame
-
 	local Stroke = Instance.new("UIStroke")
 	Stroke.Thickness = Library.TracerSize
 	Stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	Stroke.Transparency = 1
 	Stroke.Name = Library:GenerateRandomString()
 	Stroke.Parent = LineFrame
-
 	PlayTween(LineFrame, { BackgroundTransparency = 0 })
 	PlayTween(Stroke, { Transparency = 0 })
 	Library.Lines[Object] = { LineFrame, Stroke }
-
 	task.spawn(function()
 		local Last = 0
 		local MinInterval = 1 / Library.RenderLimit
-
 		local function Render()
 			if not Object or not Object:IsDescendantOf(game) then
 				Library:RemoveESP(Object)
 				return
 			end
-
 			local ObjectPos = Object:GetPivot().Position
 			local ScreenPoint, OnScreen = Camera:WorldToViewportPoint(ObjectPos)
-
 			local Frame = Library.Frames[Object]
 			local Label = Library.Labels[Object]
 			local CachedHighlight = Library.Highlights[Object]
 			local LineData = Library.Lines[Object]
-
 			if LineData and LineData[1] then
 				LineData[1].Visible = OnScreen
 			end
-
 			if Frame then
 				Frame.Visible = OnScreen
 				if OnScreen then
 					Frame.Position = UDim2.new(0, ScreenPoint.X, 0, ScreenPoint.Y)
 				end
 			end
-
 			if not OnScreen then
 				if CachedHighlight then
 					CachedHighlight:Destroy()
@@ -4337,13 +3850,10 @@ function Library:AddESP(Parameters)
 				CachedHighlight.Parent = HighlightsFolder
 				Library.Highlights[Object] = CachedHighlight
 			end
-
 			local ActiveColor = Library.Rainbow and RainbowState.Color or Library.ColorTable[Object] or Color3.fromRGB(255, 255, 255)
-
 			if Label then
 				Label.TextColor3 = ActiveColor
 			end
-
 			if CachedHighlight then
 				local Distance = math.floor((Camera.CFrame.Position - ObjectPos).Magnitude)
 				local DistanceText = Library.ShowDistance
@@ -4352,11 +3862,9 @@ function Library:AddESP(Parameters)
 				if Label then
 					Label.Text = Library.TextTable[Object] .. DistanceText
 				end
-
 				CachedHighlight.Enabled = true
 				CachedHighlight.FillColor = ActiveColor
 				CachedHighlight.OutlineColor = Library.MatchColors and ActiveColor or Library.OutlineColor
-
 				if Library.TransparencyEnabled[Object] == true then
 					CachedHighlight.FillTransparency = Library.FillTransparency
 					CachedHighlight.OutlineTransparency = Library.OutlineTransparency
@@ -4366,11 +3874,9 @@ function Library:AddESP(Parameters)
 					end
 				end
 			end
-
 			if LineData and CachedHighlight and Library.Tracers == true and OnScreen then
 				local ScreenSize = Camera.ViewportSize
 				local Origin
-
 				if Library.TracerOrigin == "Center" then
 					Origin = Vector2.new(ScreenSize.X / 2, ScreenSize.Y / 2)
 				elseif Library.TracerOrigin == "Top" then
@@ -4381,14 +3887,12 @@ function Library:AddESP(Parameters)
 				else
 					Origin = Vector2.new(ScreenSize.X / 2, ScreenSize.Y)
 				end
-
 				local Destination = Vector2.new(ScreenPoint.X, ScreenPoint.Y)
 				local MidPoint = (Origin + Destination) / 2
 				local Rotation = math.deg(math.atan2(Destination.Y - Origin.Y, Destination.X - Origin.X))
 				local Length = (Origin - Destination).Magnitude
 				local LF = LineData[1]
 				local SK = LineData[2]
-
 				LF.Position = UDim2.new(0, MidPoint.X, 0, MidPoint.Y)
 				LF.Size = UDim2.new(0, Length, 0, 1)
 				LF.Rotation = Rotation
@@ -4398,7 +3902,6 @@ function Library:AddESP(Parameters)
 				SK.Color = ActiveColor
 				SK.Thickness = Library.TracerSize
 			end
-
 			if Library.Arrows == true then
 				local Arrow = Library.ArrowsTable[Object]
 				if Arrow == nil and Library.ElementsEnabled[Object] == true then
@@ -4422,7 +3925,6 @@ function Library:AddESP(Parameters)
 						local Angle = math.atan2(Dir.Y, Dir.X)
 						local Radius = math.min(ScreenSize.X, ScreenSize.Y) / 2 - (400 - Library.ArrowRadius)
 						local ArrowPos = ScreenCenter + Dir.Unit * Radius
-
 						Arrow.Position = UDim2.new(0, ArrowPos.X, 0, ArrowPos.Y)
 						Arrow.Rotation = math.deg(Angle) - 90
 						Arrow.Visible = true
@@ -4431,7 +3933,6 @@ function Library:AddESP(Parameters)
 				end
 			end
 		end
-
 		local Connection
 		Connection = RunService.Heartbeat:Connect(function(Delta)
 			Last = Last + Delta
@@ -4447,36 +3948,29 @@ function Library:AddESP(Parameters)
 		table.insert(Library.ConnectionsTable[Object], Connection)
 	end)
 end
-
 function Library:RemoveESP(Object)
 	if Library.Unloaded == true or Library.ElementsEnabled[Object] ~= true then return end
 	Library.ElementsEnabled[Object] = false
 	Library.TransparencyEnabled[Object] = false
-
 	local Label = Library.Labels[Object]
 	if Label then
 		PlayTween(Label, { TextTransparency = 1 })
 	end
-
 	local LineData = Library.Lines[Object]
 	if LineData then
 		if LineData[1] then PlayTween(LineData[1], { BackgroundTransparency = 1 }) end
 		if LineData[2] then PlayTween(LineData[2], { Transparency = 1 }) end
 	end
-
 	local Highlight = Library.Highlights[Object]
 	if Highlight then
 		PlayTween(Highlight, { FillTransparency = 1 })
 		PlayTween(Highlight, { OutlineTransparency = 1 })
 	end
-
 	local Arrow = Library.ArrowsTable[Object]
 	if Arrow then
 		PlayTween(Arrow, { ImageTransparency = 1 })
 	end
-
 	local FadeTime = Library.FadeTime
-
 	if not Object.Parent then
 		task.delay(FadeTime + 0.05, function()
 			if Library.ElementsEnabled[Object] == false then
@@ -4497,39 +3991,32 @@ function Library:RemoveESP(Object)
 		end)
 	end
 end
-
 function Library:UpdateObjectText(Object, Text)
 	if Library.TextTable[Object] ~= nil then
 		Library.TextTable[Object] = Text
 	end
 end
-
 function Library:UpdateObjectColor(Object, Color)
 	Library.ColorTable[Object] = Color
 	if Library.Labels[Object] and Library.Rainbow ~= true then
 		Library.Labels[Object].TextColor3 = Color
 	end
 end
-
 function Library:SetColorTable(Name, Color)
 	Library.ColorTable[Name] = Color
 end
-
 function Library:SetFadeTime(Number)
 	Library.FadeTime = Number
 end
-
 function Library:SetRenderLimit(Number)
 	Library.RenderLimit = Number
 end
-
 function Library:SetTextTransparency(Number)
 	Library.TextTransparency = Number
 	for _, Label in pairs(Library.Labels) do
 		Label.TextTransparency = Number
 	end
 end
-
 function Library:SetFillTransparency(Number)
 	Library.FillTransparency = Number
 	for _, Highlight in pairs(Library.Highlights) do
@@ -4538,7 +4025,6 @@ function Library:SetFillTransparency(Number)
 		end
 	end
 end
-
 function Library:SetOutlineTransparency(Number)
 	Library.OutlineTransparency = Number
 	for _, Highlight in pairs(Library.Highlights) do
@@ -4547,70 +4033,56 @@ function Library:SetOutlineTransparency(Number)
 		end
 	end
 end
-
 function Library:SetTextSize(Number)
 	Library.TextSize = Number
 	for _, Label in pairs(Library.Labels) do
 		Label.TextSize = Number
 	end
 end
-
 function Library:SetTextOutlineTransparency(Number)
 	Library.TextOutlineTransparency = Number
 	for _, Label in pairs(Library.Labels) do
 		Label.TextStrokeTransparency = Number
 	end
 end
-
 function Library:SetFont(Font)
 	Library.Font = Font
 	for _, Label in pairs(Library.Labels) do
 		Label.Font = Font
 	end
 end
-
 function Library:SetOutlineColor(Color)
 	Library.OutlineColor = Color
 end
-
 function Library:SetRainbow(Value)
 	Library.Rainbow = Value
 end
-
 function Library:SetShowDistance(Value)
 	Library.ShowDistance = Value
 end
-
 function Library:SetMatchColors(Value)
 	Library.MatchColors = Value
 end
-
 function Library:SetTracers(Value)
 	Library.Tracers = Value
 	TracersFrame.Visible = Value
 end
-
 function Library:SetArrows(Value)
 	Library.Arrows = Value
 	ArrowsFrame.Visible = Value
 end
-
 function Library:SetArrowRadius(Value)
 	Library.ArrowRadius = Value
 end
-
 function Library:SetTracerOrigin(Value)
 	Library.TracerOrigin = Value
 end
-
 function Library:SetDistanceSizeRatio(Value)
 	Library.DistanceSizeRatio = Value
 end
-
 function Library:SetTracerSize(Value)
 	Library.TracerSize = 0.5 * Value
 end
-
 function Library:Unload()
 	if Library.Unloaded then return end
 	Library.Unloaded = true
@@ -4626,7 +4098,6 @@ function Library:Unload()
 	CameraConnection:Disconnect()
 	ScreenGui.Enabled = false
 end
-
 RainbowConnection = RunService.RenderStepped:Connect(function(Delta)
 	RainbowState.Step = RainbowState.Step + Delta
 	if RainbowState.Step >= (1 / 60) then
@@ -4638,24 +4109,15 @@ RainbowConnection = RunService.RenderStepped:Connect(function(Delta)
 		Library.RainbowColor = RainbowState.Color
 	end
 end)
-
 CameraConnection = Workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
 	Camera = Workspace.CurrentCamera
 end)
-
 if getgenv then
 	getgenv().ESPLibrary = Library
 end
-
 return Library
-
 end)()
-
--- ===== 内联功能模块：STX 通知 / DeathFarm / Verity 自动农场 =====
-
 local __STX = (function()
--- orignal resource: https://github.com/BocusLuke/UI/blob/main/STX
-
 local GUI = game:GetService("CoreGui"):FindFirstChild("STX_Nofitication")
 if not GUI then
     local STX_Nofitication = Instance.new("ScreenGui")
@@ -4664,7 +4126,6 @@ if not GUI then
     STX_Nofitication.Parent = game.CoreGui
     STX_Nofitication.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
     STX_Nofitication.ResetOnSpawn = false
-    
     STX_NofiticationUIListLayout.Name = "STX_NofiticationUIListLayout"
     STX_NofiticationUIListLayout.Parent = STX_Nofitication
     STX_NofiticationUIListLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
@@ -4672,9 +4133,7 @@ if not GUI then
     STX_NofiticationUIListLayout.VerticalAlignment = Enum.VerticalAlignment.Bottom
 else
 end
-
 local Nofitication = {}
-
 local GUI = game:GetService("CoreGui"):FindFirstChild("STX_Nofitication")
 function Nofitication:Notify(nofdebug, middledebug, all)
     local SelectedType = string.lower(tostring(middledebug.Type))
@@ -4683,7 +4142,6 @@ function Nofitication:Notify(nofdebug, middledebug, all)
     local Outline_A = Instance.new("Frame")
     local WindowTitle = Instance.new("TextLabel")
     local WindowDescription = Instance.new("TextLabel")
-    
     ambientShadow.Name = "ambientShadow"
     ambientShadow.Parent = GUI
     ambientShadow.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -4696,7 +4154,6 @@ function Nofitication:Notify(nofdebug, middledebug, all)
     ambientShadow.ImageTransparency = 0.400
     ambientShadow.ScaleType = Enum.ScaleType.Slice
     ambientShadow.SliceCenter = Rect.new(10, 10, 118, 118)
-    
     Window.Name = "Window"
     Window.Parent = ambientShadow
     Window.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
@@ -4704,7 +4161,6 @@ function Nofitication:Notify(nofdebug, middledebug, all)
     Window.Position = UDim2.new(0, 5, 0, 5)
     Window.Size = UDim2.new(0, 230, 0, 80)
     Window.ZIndex = 2
-    
     Outline_A.Name = "Outline_A"
     Outline_A.Parent = Window
     Outline_A.BackgroundColor3 = middledebug.OutlineColor
@@ -4712,7 +4168,6 @@ function Nofitication:Notify(nofdebug, middledebug, all)
     Outline_A.Position = UDim2.new(0, 0, 0, 25)
     Outline_A.Size = UDim2.new(0, 230, 0, 2)
     Outline_A.ZIndex = 5
-    
     WindowTitle.Name = "WindowTitle"
     WindowTitle.Parent = Window
     WindowTitle.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
@@ -4727,7 +4182,6 @@ function Nofitication:Notify(nofdebug, middledebug, all)
     WindowTitle.TextColor3 = Color3.fromRGB(220, 220, 220)
     WindowTitle.TextSize = 12.000
     WindowTitle.TextXAlignment = Enum.TextXAlignment.Left
-    
     WindowDescription.Name = "WindowDescription"
     WindowDescription.Parent = Window
     WindowDescription.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
@@ -4744,11 +4198,9 @@ function Nofitication:Notify(nofdebug, middledebug, all)
     WindowDescription.TextWrapped = true
     WindowDescription.TextXAlignment = Enum.TextXAlignment.Left
     WindowDescription.TextYAlignment = Enum.TextYAlignment.Top
-
     if SelectedType == "default" then
         local function ORBHB_fake_script()
             local script = Instance.new('LocalScript', ambientShadow)
-        
             ambientShadow:TweenSize(UDim2.new(0, 240, 0, 90), "Out", "Linear", 0.2)
             Window.Size = UDim2.new(0, 230, 0, 80)
             if typeof(middledebug.Time) == "Instance" then
@@ -4757,9 +4209,7 @@ function Nofitication:Notify(nofdebug, middledebug, all)
                 Outline_A:TweenSize(UDim2.new(0, 0, 0, 2), "Out", "Linear", middledebug.Time)
                 wait(middledebug.Time)
             end
-        
             ambientShadow:TweenSize(UDim2.new(0, 0, 0, 0), "Out", "Linear", 0.2)
-            
             wait(0.2)
             ambientShadow:Destroy()
         end
@@ -4779,19 +4229,15 @@ function Nofitication:Notify(nofdebug, middledebug, all)
         ImageButton.AutoButtonColor = false
         ImageButton.Image = all.Image
         ImageButton.ImageColor3 = all.ImageColor
-
         local function ORBHB_fake_script()
             local script = Instance.new('LocalScript', ambientShadow)
-
             if typeof(middledebug.Time) == "Instance" then
                 middledebug.Time.Destroying:Wait()
             else
                 Outline_A:TweenSize(UDim2.new(0, 0, 0, 2), "Out", "Linear", middledebug.Time)
                 wait(middledebug.Time)
             end
-        
             ambientShadow:TweenSize(UDim2.new(0, 0, 0, 0), "Out", "Linear", 0.2)
-            
             wait(0.2)
             ambientShadow:Destroy()
         end
@@ -4801,7 +4247,6 @@ function Nofitication:Notify(nofdebug, middledebug, all)
         Window.Size = UDim2.new(0, 230, 0, 100)
         local Uncheck = Instance.new("ImageButton")
         local Check = Instance.new("ImageButton")
-        
         Uncheck.Name = "Uncheck"
         Uncheck.Parent = Window
         Uncheck.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
@@ -4813,7 +4258,6 @@ function Nofitication:Notify(nofdebug, middledebug, all)
         Uncheck.AutoButtonColor = false
         Uncheck.Image = "http://www.roblox.com/asset/?id=6031094678"
         Uncheck.ImageColor3 = Color3.fromRGB(255, 84, 84)
-        
         Check.Name = "Check"
         Check.Parent = Window
         Check.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
@@ -4825,17 +4269,14 @@ function Nofitication:Notify(nofdebug, middledebug, all)
         Check.AutoButtonColor = false
         Check.Image = "http://www.roblox.com/asset/?id=6031094667"
         Check.ImageColor3 = Color3.fromRGB(83, 230, 50)
-
         local function ORBHB_fake_script()
             local script = Instance.new('LocalScript', ambientShadow)
-        
             local Stilthere = true
             local function Unchecked()
                 pcall(function()
                     all.Callback(false)
                 end)
                 ambientShadow:TweenSize(UDim2.new(0, 0, 0, 0), "Out", "Linear", 0.2)
-                
                 wait(0.2)
                 ambientShadow:Destroy()
                 Stilthere = false
@@ -4845,22 +4286,16 @@ function Nofitication:Notify(nofdebug, middledebug, all)
                     all.Callback(true)
                 end)
                 ambientShadow:TweenSize(UDim2.new(0, 0, 0, 0), "Out", "Linear", 0.2)
-                
                 wait(0.2)
                 ambientShadow:Destroy()
                 Stilthere = false
             end
             Uncheck.MouseButton1Click:Connect(Unchecked)
             Check.MouseButton1Click:Connect(Checked)
-            
             Outline_A:TweenSize(UDim2.new(0, 0, 0, 2), "Out", "Linear", middledebug.Time)
-    
             wait(middledebug.Time)
-
             if Stilthere == true then
-        
                 ambientShadow:TweenSize(UDim2.new(0, 0, 0, 0), "Out", "Linear", 0.2)
-                
                 wait(0.2)
                 ambientShadow:Destroy()
             end
@@ -4868,33 +4303,24 @@ function Nofitication:Notify(nofdebug, middledebug, all)
         coroutine.wrap(ORBHB_fake_script)()
     end
 end
-
 return Nofitication
-
 end)()
-
 local function __DeathFarm()
 while not game:IsLoaded() do
 	task.wait(1)
 end
-
 print("BCNK · DooRs 死亡农场")
-
-
 local Services = setmetatable({}, {
 	__index = function(self, Key)
 		return game:GetService(Key)
 	end
 })
-
 local QueueTeleport = queue_on_teleport or queueonteleport
 local TeleportCode = ""
-
 local LocalPlayer = Services.Players.LocalPlayer
 local RemotesFolder = Services.ReplicatedStorage:FindFirstChild("RemotesFolder")
 local CurrentRooms = Services.Workspace:FindFirstChild("CurrentRooms")
 local GameData = Services.ReplicatedStorage:FindFirstChild("GameData")
-
 local function SendCaption(Text)
 	if firesignal then
 		firesignal(RemotesFolder.Caption.OnClientEvent, "[BCNK] " .. Text)
@@ -4902,7 +4328,6 @@ local function SendCaption(Text)
 		RemotesFolder.CaptionClient:Fire("[BCNK] " .. Text)
 	end
 end
-
 if game.PlaceId == 6516141723 then
 	SendCaption("Joining a run...")
 	QueueTeleport(TeleportCode)
@@ -4915,7 +4340,6 @@ if game.PlaceId == 6516141723 then
 	})
 	return
 end
-
 if GameData and GameData.Floor.Value ~= "Hotel" then
 	QueueTeleport([==[
 		local RemotesFolder = game:GetService("ReplicatedStorage").RemotesFolder
@@ -4943,7 +4367,6 @@ if GameData and GameData.Floor.Value ~= "Hotel" then
 	RemotesFolder.Lobby:FireServer()
 	return
 end
-
 if game.PlaceId ~= 6839171747 then
 	QueueTeleport([==[
 		local RemotesFolder = game:GetService("ReplicatedStorage").RemotesFolder
@@ -4971,33 +4394,26 @@ if game.PlaceId ~= 6839171747 then
 	Services.TeleportService:Teleport(6516141723)
 	return
 end
-
 if #CurrentRooms:GetChildren() > 1 or LocalPlayer.Character then
 	SendCaption("Run has already started, joining a new run for best experience...")
 	QueueTeleport(TeleportCode)
 	RemotesFolder.PlayAgain:FireServer()
 	return
 end
-
 while #CurrentRooms:GetChildren() < 1 or not LocalPlayer.Character do
 	task.wait(1)
 end
-
 local MainUI = LocalPlayer.PlayerGui:WaitForChild("MainUI", 9e9)
-
 if MainUI:FindFirstChild("ItemShop") then
 	MainUI.ItemShop.Visible = false
 	RemotesFolder.PreRunShop:FireServer({}, true)
 end
-
 task.wait(1)
 fireproximityprompt(Services.Workspace:FindFirstChild("SkipPrompt", true))
 Services.Workspace:FindFirstChild("Luggage_Cart_Crouch", true):Destroy()
-
 local function WalkPosition(TargetPosition)
 	local RootPart = LocalPlayer.Character:WaitForChild("HumanoidRootPart", 9e9)
 	local Humanoid = LocalPlayer.Character:WaitForChild("Humanoid", 9e9)
-
 	local Finished = false
 	local Connection = Services.RunService.RenderStepped:Connect(function()
 		Humanoid:MoveTo(TargetPosition)
@@ -5005,7 +4421,6 @@ local function WalkPosition(TargetPosition)
 			Finished = true
 		end
 	end)
-
 	while task.wait() do
 		if Finished then
 			Connection:Disconnect()
@@ -5013,54 +4428,42 @@ local function WalkPosition(TargetPosition)
 		end
 	end
 	task.wait()
-
 	return true
 end
 task.wait(1)
-
 for Index, Object in pairs(CurrentRooms["0"].Assets:GetChildren()) do
 	if Object.Name == "Potted_Plant" then
 		Object.Collision.CanCollide = false
 	end
 end
-
 SendCaption("Getting the key...")
 local Door = CurrentRooms["0"]:FindFirstChild("Door")
 Door.Lock.CanCollide = false
 WalkPosition(Door.Lock.Position)
-
 local Key = CurrentRooms["0"]:FindFirstChild("KeyObtain", true)
 WalkPosition(Key.Hitbox.Position)
 fireproximityprompt(Key:FindFirstChild("ModulePrompt", true))
-
 SendCaption("Got the key, opening the door...")
 local Door = CurrentRooms["0"]:FindFirstChild("Door")
 Door.Lock.CanCollide = false
 WalkPosition(Door.Lock.Position)
 fireproximityprompt(Door:FindFirstChild("UnlockPrompt", true))
-
 while not CurrentRooms:FindFirstChild("2") do
 	task.wait()
 end
-
 if replicatesignal then
 	replicatesignal(LocalPlayer.Kill)
 else
 	SendCaption("Please wait around 20 seconds to die")
 	RemotesFolder.Underwater:FireServer(true)
 end
-
 LocalPlayer:GetAttributeChangedSignal("Alive"):Wait()
 SendCaption("Player has died, joining a new run...")
-
 RemotesFolder.PlayAgain:FireServer()
 QueueTeleport(TeleportCode)
-
 end
-
 local function __VerityFarm()
 if _G.loaddededdijoepfiuewjpfiuewpjiofwe then return else _G.loaddededdijoepfiuewjpfiuewpjiofwe = "ofpewofew" end
-
 local Properties = {
 	ui = {
 		Name = "IndexellUselessCandyFarm",
@@ -5084,11 +4487,8 @@ local Properties = {
 		AspectRatio = 3.674
 	}
 }
-
 local InfoMSG = Instance.new("Hint",workspace)
-
 InfoMSG.Text = "Loading Candy Farm.."
-
 local function useProperties(d,v)
 	local Info = Properties[v]
 	if Info then
@@ -5097,25 +4497,20 @@ local function useProperties(d,v)
 		end
 	end
 end
-
 local UI = Instance.new("ScreenGui")
 local Button = Instance.new("TextButton",UI)
 local ratiothing = Instance.new("UIAspectRatioConstraint",Button)
-
 useProperties(UI,"ui")
 useProperties(Button,"button")
 useProperties(ratiothing,"ratio")
-
 local Enabled = false
 local CandyTotalValue = 0
 local Status = "Reach door 2 first"
-
 local Temp = Instance.new("ProximityPrompt")
 local success, result = pcall(function()
 	return fireproximityprompt(Temp)
 end)
 Temp:Destroy()
-
 if not success then
 	UI:Destroy()
 	InfoMSG.Text = identifyexecutor().." does not support 'fireproximityprompt'!"
@@ -5123,7 +4518,6 @@ if not success then
 	game.Debris:AddItem(InfoMSG,3.5)
 	return
 end
-
 game.ReplicatedStorage.RemotesFolder.EngageMinigame.OnClientEvent:Connect(function(v,v2,v3)
 	if v == "HalloweenPerkTerminal" and v3 and v3.Token and Enabled then
 		local Remote = v2.TerminalRemote
@@ -5134,24 +4528,18 @@ game.ReplicatedStorage.RemotesFolder.EngageMinigame.OnClientEvent:Connect(functi
 		Remote:InvokeServer("Release")
 	end
 end)
-
 task.spawn(function()
 	while task.wait() do
 		InfoMSG.Text = "CandyFarm | Val: "..tostring(CandyTotalValue).." | S: "..Status.." | room: "..tostring(game.Players.LocalPlayer:GetAttribute("CurrentRoom"))
 	end
 end)
-
 repeat task.wait() until game.Players.LocalPlayer:GetAttribute("CurrentRoom") == 2
-
 Status = "none"
 Button.Text = "Farm: off"
-
 local function initiateFarm()
 	Enabled = not Enabled
 	Status = "none"
-	
 	Button.Text = "Farm: "..(Enabled and "on" or "off")
-	
 	if Enabled then
 		local dontbring = false
 		task.spawn(function()
@@ -5166,7 +4554,7 @@ local function initiateFarm()
 					end
 				end
 				CandyTotalValue = found
-				game.ReplicatedStorage.RemotesFolder.Crouch:FireServer(false,true) --super secret remote
+				game.ReplicatedStorage.RemotesFolder.Crouch:FireServer(false,true)
 				task.wait()
 			end
 			CandyTotalValue = 0
@@ -5216,7 +4604,6 @@ local function initiateFarm()
 						dontbring = true
 						while task.wait(1) do
 							local found = 0
-							--game.Players.LocalPlayer.Character:PivotTo(Cauldron.Base.CFrame+Vector3.new(0,6,0))
 							for _, d in pairs(workspace.Drops:GetChildren()) do
 								if d:GetAttribute("PlayerName") == game.Players.LocalPlayer.Name and d:GetAttribute("SalvageWeight") then
 									if Cauldron.Name == "GiantScrapper" then
@@ -5259,18 +4646,12 @@ local function initiateFarm()
 		end)
 	end
 end
-
 Button.MouseButton1Up:Connect(function()
 	initiateFarm()
 end)
-
 end
-
-
--- ===== 灵动岛接管层 =====
 local Lib = BCNK_MakeObsidianLibrary(IslandAPI)
 Lib.Options.MenuKeybind = { Value = "RightControl" }
-
 local function bcnkInfoTab(Win)
 	local tab = Win:AddTab("信息", "info")
 	local box = tab:AddLeftGroupbox("关于")
@@ -5281,7 +4662,6 @@ local function bcnkInfoTab(Win)
 	box:AddLabel("拖拽面板标题栏可移动位置")
 	return tab
 end
-
 local function bcnkSettingsTab(Win)
 	local tab = Win:AddTab("设置", "settings")
 	local left = tab:AddLeftGroupbox("操作")
@@ -5291,7 +4671,6 @@ local function bcnkSettingsTab(Win)
 	left:AddLabel("存档目录：BCNK/DooRs")
 	return tab
 end
-
 local __Interface = {
 	Library = Lib,
 	SaveManager = {},
@@ -5299,7 +4678,6 @@ local __Interface = {
 	ApplyInfoTab = bcnkInfoTab,
 	ApplySettingsTab = bcnkSettingsTab,
 }
-
 getgenv().__AbysallInterface = __Interface
 getgenv().__AbysallPreload = {
 	Environment = __Environment,
@@ -5309,29 +4687,16 @@ getgenv().__AbysallPreload = {
 	Interface = __Interface,
 }
 getgenv().Abysall = getgenv().__AbysallPreload
-
 IslandAPI.API.ShowLoader()
 IslandAPI.API.StartAutoLoad(2.4)
-
 task.spawn(function()
 	task.wait(0.2)
 	IslandAPI.API.FlushNav()
 	IslandAPI.API.FeaturesReady()
 end)
-
--- ===== 主载荷 =====
-
---	Functions.Notify({Title = "Used For Notifications."})
--- 	Disabled = not Functions.CheckCompatability({"require"}), DisabledTooltip = Globals.IncompatibleMessage
--- 	Risky = Floor ~= "Mines" (Means it only works on mines)
-
 local LoadStart = tick()
-
-
 getgenv().Abysall = getgenv().__AbysallPreload
-
 shared.Hastelepasta = true
-
 local Abysall = getgenv().Abysall
 local function CloneReference(Object)
     if Abysall and Abysall.Environment.cloneref then
@@ -5339,44 +4704,32 @@ local function CloneReference(Object)
     end
     return Object
 end
-
 local Services = setmetatable({}, {
     __index = function(Self, Name)
         return CloneReference(game:GetService(Name))
     end
 })
-
 Abysall.TotalExecutions = 1
 Abysall.UILibrary = "Obsidian"
-
 Abysall.Interface = getgenv().__AbysallInterface
 Abysall.Analytics = { Track = function() end }
-
 Abysall.SavePath = "Doors/Game"
-
 local Library = Abysall.Interface.Library
 local SaveManager = Abysall.Interface.SaveManager
 local ThemeManager = Abysall.Interface.ThemeManager
-
 local Toggles = Library.Toggles
 local Options = Library.Options
-
 local function CloneReference(Object)
 	if Abysall and Abysall.Environment.cloneref then
 		return Abysall.Environment.cloneref(Object)
 	end
 	return Object
 end
-
 local Services = setmetatable({}, {
 	__index = function(Self, Name)
 		return CloneReference(game:GetService(Name))
 	end
 })
-
-
-
--- archives and stairwell locals
 local TimeShowerSourceLabel
 local TimeShowerToken = 0
 local TimeShowerConnection
@@ -5405,9 +4758,6 @@ local OrbitDroppedItemsLastTeleport = 0
 local OrbitDroppedItemsPauseUntil = 0
 local droppedItemsIntervalRunning = false
 local Connections = {}
-
-
-
 local Globals = {}
 local Connections = {}
 local ESPConnections = {}
@@ -5415,7 +4765,6 @@ local Groupboxes = {}
 local FakePrompts = {}
 local Functions = {}
 local PartProperties = {}
-
 local Objects = {
 	Prompts = {},
 	Objectives = {},
@@ -5445,9 +4794,7 @@ local Objects = {
 	CoinRolls = {},
 	Terminals = {}
 }
-
 Globals.IncompatibleMessage = "你的注入器不支持此功能"
-
 Functions.CheckCompatability = function(Array)
 	for _, Name in Array do
 		if not Abysall.Environment[Name] then
@@ -5456,15 +4803,8 @@ Functions.CheckCompatability = function(Array)
 	end
 	return true
 end
-
-
--- DontGroup
 local LocalPlayer = Services.Players.LocalPlayer
-
-
 local PortraitName = "MirrorRig_Portrait_" .. LocalPlayer.Name
-
-
 local Entities = {
 	["Weaveling"] = {
 		Alias = "Weaveling",
@@ -5579,7 +4919,6 @@ local Entities = {
 		NotifyMessage = { Title = "'Sally' 已生成", Body = "丢个道具给它" }
 	}
 }
-
 local EntityIcons = {
 	["RushMoving"]      = "rbxassetid://10716032262",
 	["AmbushMoving"]    = "rbxassetid://10110576663",
@@ -5598,7 +4937,6 @@ local EntityIcons = {
 	["MonumentEntity"]  = "rbxassetid://88933556873017",
 	["Groundskeeper"]   = "rbxassetid://114991380115557"
 }
-
 local ItemNames = {
     ["AbrahamHat"]       = "Hat",
     ["LargeScrew"]       = "Screw",
@@ -5685,7 +5023,6 @@ local ItemNames = {
 	["Lotus"]             = "Lotus",
 	["BoxingGloves"]      = "Boxing Gloves"
 }
-
 local CutsceneNames = {
     "Figure",
     "FigureEnd",
@@ -5700,53 +5037,42 @@ local CutsceneNames = {
     "GrumbleNestEnd",
     "EyestalkIntro",
 }
-
 local Character
 local Humanoid
 local RootPart
-
 local Collision
 local CollisionClone
 local CollisionPart
 local CollisionPartClone
-
 local Camera = workspace:FindFirstChild("Camera")
-
 local RemotesFolder   = Services.ReplicatedStorage:FindFirstChild("RemotesFolder")
 local LiveModifiers   = Services.ReplicatedStorage:FindFirstChild("LiveModifiers")
 local FloorReplicated = Services.ReplicatedStorage:FindFirstChild("FloorReplicated")
-
 local CurrentRooms    = Services.Workspace:FindFirstChild("CurrentRooms")
-
 local Drops           = Services.Workspace:FindFirstChild("Drops")
 local GameData        = Services.ReplicatedStorage:WaitForChild("GameData")
 local Floor           = GameData:WaitForChild("Floor").Value
 local LatestRoom      = GameData:WaitForChild("LatestRoom")
 local FinishedLoadingRoom = GameData:FindFirstChild("FinishedLoadingRoom")
 local RunService = game:GetService("RunService")
-
 if FinishedLoadingRoom then
 	FinishedLoadingRoom:Destroy()
 end
-
 local function GetHiddenContainer()
 	if Functions.CheckCompatability({"gethui"}) then
 		return Abysall.Environment.gethui()
 	end
 	return Services.CoreGui
 end
-
 local NotificationLibrary = {
 	LiveNotifications = 0,
 	Notifications = 1
 }
-
 local Container = Instance.new("ScreenGui")
 Container.Name = Abysall.ESPLibrary:GenerateRandomString()
 Container.Parent = GetHiddenContainer()
 Container.DisplayOrder = 32767
 Container.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-
 if not Library.Scheme then
 	Library.Scheme = setmetatable({}, {
 		__index = function(Self, Name)
@@ -5754,7 +5080,6 @@ if not Library.Scheme then
 		end
 	})
 end
-
 function NotificationLibrary:Notify(TitleText, Desc, Delay)
 	task.spawn(function()
 		local Notification = Instance.new("Frame")
@@ -5764,7 +5089,6 @@ function NotificationLibrary:Notify(TitleText, Desc, Delay)
 		local UICorner2 = Instance.new("UICorner")
 		local Title = Instance.new("TextLabel")
 		local Description = Instance.new("TextLabel")
-
 		Notification.Name = "Notification"
 		Notification.Parent = Container
 		Notification.BackgroundColor3 = Library.Scheme.BackgroundColor
@@ -5774,14 +5098,12 @@ function NotificationLibrary:Notify(TitleText, Desc, Delay)
 		Notification.Size = UDim2.new(0, 420, 0, 50)
 		Notification:SetAttribute("ID", NotificationLibrary.Notifications)
 		Notification:SetAttribute("CurrentPosition", Notification.Position)
-
 		Line.Name = "Line"
 		Line.Parent = Notification
 		Line.BackgroundColor3 = Library.Scheme.AccentColor
 		Line.BorderSizePixel = 0
 		Line.Position = UDim2.new(0, 0, 1, -3)
 		Line.Size = UDim2.new(0, 0, 0, 3)
-
 		Warning.Name = "Warning"
 		Warning.Parent = Notification
 		Warning.BackgroundTransparency = 1
@@ -5790,13 +5112,10 @@ function NotificationLibrary:Notify(TitleText, Desc, Delay)
 		Warning.Image = "rbxassetid://3944668821"
 		Warning.ImageColor3 = Library.Scheme.AccentColor
 		Warning.ScaleType = Enum.ScaleType.Fit
-
 		UICorner.CornerRadius = UDim.new(0, 20)
 		UICorner.Parent = Warning
-
 		UICorner2.CornerRadius = UDim.new(0, 4)
 		UICorner2.Parent = Notification
-
 		Title.Name = "Title"
 		Title.Parent = Notification
 		Title.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
@@ -5808,7 +5127,6 @@ function NotificationLibrary:Notify(TitleText, Desc, Delay)
 		Title.TextSize = 10
 		Title.TextStrokeTransparency = 0.75
 		Title.TextXAlignment = Enum.TextXAlignment.Left
-
 		Description.Name = "Description"
 		Description.Parent = Notification
 		Description.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
@@ -5821,16 +5139,13 @@ function NotificationLibrary:Notify(TitleText, Desc, Delay)
 		Description.TextSize = 10
 		Description.TextStrokeTransparency = 0.75
 		Description.TextXAlignment = Enum.TextXAlignment.Left
-
 		NotificationLibrary.LiveNotifications += 1
 		NotificationLibrary.Notifications += 1
-
 		Services.TweenService:Create(
 			Notification,
 			TweenInfo.new(1, Enum.EasingStyle.Exponential),
 			{ Position = UDim2.new(1, -370, 0, Notification.Position.Y.Offset) }
 		):Play()
-
 		task.wait(0.25)
 		if typeof(Delay) == "Instance" then
 			Delay.Destroying:Wait()
@@ -5842,20 +5157,15 @@ function NotificationLibrary:Notify(TitleText, Desc, Delay)
 			):Play()
 			task.wait(Delay - 0.25)
 		end
-
 		Notification:SetAttribute("Destroying", true)
-
 		Services.TweenService:Create(
 			Notification,
 			TweenInfo.new(0.75, Enum.EasingStyle.Exponential, Enum.EasingDirection.In),
 			{ Position = UDim2.new(1, 5, 0, Notification.Position.Y.Offset) }
 		):Play()
-
 		NotificationLibrary.LiveNotifications -= 1
-
 		local NotifId = Notification:GetAttribute("ID")
 		local NotifY = Notification:GetAttribute("CurrentPosition").Y.Offset
-
 		for _, Object in Container:GetChildren() do
 			if Object.Name == "Notification"
 				and Object:GetAttribute("ID")
@@ -5872,12 +5182,10 @@ function NotificationLibrary:Notify(TitleText, Desc, Delay)
 				):Play()
 			end
 		end
-
 		task.wait(0.75)
 		Notification:Destroy()
 	end)
 end
-
 Globals.DoorsNotify = function(NotifyOptions)
 	local function PlaySound(Parent, SoundId, Volume)
 		local Sound = Instance.new("Sound")
@@ -5891,34 +5199,27 @@ Globals.DoorsNotify = function(NotifyOptions)
 			Sound:Destroy()
 		end)
 	end
-
 	local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
 	local UIContainer = PlayerGui:FindFirstChild("GlobalUI") or PlayerGui:FindFirstChild("MainUI")
 	if not UIContainer then return end
-
 	local AchievementsHolder = UIContainer:FindFirstChild("AchievementsHolder")
 	if not AchievementsHolder then return end
-
 	local Achievement = AchievementsHolder.Achievement:Clone()
 	Achievement.Size = UDim2.new(0, 0, 0, 0)
 	Achievement.Frame.Position = UDim2.new(1.1, 0, 0, 0)
 	Achievement.Name = "LiveAchievement"
 	Achievement.Visible = true
-
 	Achievement.Frame.TextLabel.Text = NotifyOptions.Style or "NOTIFICATION"
 	Achievement.Frame.Details.Title.Text = NotifyOptions.Title or "Sem Título"
 	Achievement.Frame.Details.Desc.Text = NotifyOptions.Description or "Sem Descrição"
 	Achievement.Frame.Details.Reason.Text = NotifyOptions.Reason or ""
 	Achievement.Frame.ImageLabel.Image = (NotifyOptions.Image ~= "" and NotifyOptions.Image) or "rbxassetid://6023426923"
-
 	local Color = NotifyOptions.Color or Color3.new(1, 1, 1)
 	Achievement.Frame.TextLabel.TextColor3 = Color
 	Achievement.Frame.UIStroke.Color = Color
 	Achievement.Frame.Glow.ImageColor3 = Color
 	Achievement.Parent = AchievementsHolder
-
 	PlaySound(AchievementsHolder, "rbxassetid://10469938989", 1)
-
 	task.spawn(function()
 		Achievement:TweenSize(UDim2.new(1, 0, 0.2, 0), "In", "Quad", 0.8, true)
 		task.wait(0.8)
@@ -5928,13 +5229,11 @@ Globals.DoorsNotify = function(NotifyOptions)
 			TweenInfo.new(1, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
 			{ ImageTransparency = 1 }
 		):Play()
-
 		if typeof(NotifyOptions.Time) == "Instance" then
 			NotifyOptions.Time.Destroying:Wait()
 		else
 			task.wait(NotifyOptions.Time or 5)
 		end
-
 		Achievement.Frame:TweenPosition(UDim2.new(1.1, 0, 0, 0), "In", "Quad", 0.5, true)
 		task.wait(0.5)
 		Achievement:TweenSize(UDim2.new(1, 0, -0.1, 0), "InOut", "Quad", 0.5, true)
@@ -5942,15 +5241,12 @@ Globals.DoorsNotify = function(NotifyOptions)
 		Achievement:Destroy()
 	end)
 end
-
 Globals.STX = __STX
 Functions.Notify = function(Settings)
 	local HiddenContainer = GetHiddenContainer()
-
 	if not Settings.Body then
 		Settings.Body = "..."
 	end
-
 	if not Options.NotifyStyle or Options.NotifyStyle.Value == "Abysall" then
 		local Sound = Instance.new("Sound", HiddenContainer)
 		Sound.SoundId = "rbxassetid://8784885431"
@@ -5982,7 +5278,6 @@ Functions.Notify = function(Settings)
 		Sound.Volume = (Toggles.NotifyPlaySound and Toggles.NotifyPlaySound.Value and Options.NotifySoundVolume.Value) or (Toggles.NotifyPlaySound and 0 or 3)
 		Sound.PlayOnRemove = true
 		Sound:Destroy()
-
 		if Settings.Image then
 			Globals.STX:Notify(
 				{Title = "BCNK", Description = Settings.Title .. "\n" .. Settings.Body},
@@ -6004,7 +5299,6 @@ Functions.Notify = function(Settings)
 		Library:OldNotify({ Title = Settings.Title, Description = Settings.Body, Time = Settings.Time })
 	end
 end
-
 Functions.Caption = function(Text, PlaySound)
 	if typeof(PlaySound) ~= "boolean" then
 		PlaySound = true
@@ -6015,28 +5309,22 @@ Functions.Caption = function(Text, PlaySound)
 	local CaptionSoundClone = CaptionSound:Clone()
 	CaptionSoundClone.Parent = CaptionSound.Parent
 	CaptionSoundClone.Volume = 0.1
-
 	Caption.Destroying:Connect(function()
 		CaptionValue:Destroy()
 	end)
-
 	for _, Child in Globals.MainUI:GetChildren() do
 		if Child.Name == "LiveCaption" then
 			Child:Destroy()
 		end
 	end
-
 	Caption.Parent = Globals.MainUI
 	Caption.Visible = true
 	Caption.Name = "LiveCaption"
 	Caption.Text = Text
-
 	if PlaySound then
 		CaptionSoundClone:Play()
 	end
-
 	Services.Debris:AddItem(CaptionSoundClone, 5)
-
 	local HolderTween = Services.TweenService:Create(CaptionValue, TweenInfo.new(3), { Value = 100 })
 	HolderTween:Play()
 	HolderTween.Completed:Connect(function()
@@ -6045,7 +5333,6 @@ Functions.Caption = function(Text, PlaySound)
 		Services.TweenService:Create(Caption, TweenInfo.new(4, Enum.EasingStyle.Linear), { TextStrokeTransparency = 1 }):Play()
 	end)
 end
-
 Functions.GetHasteTime = function()
 	local TimeRemaining = FloorReplicated.DigitalTimer.Value
 	local Minutes = math.floor(TimeRemaining / 60)
@@ -6054,12 +5341,10 @@ Functions.GetHasteTime = function()
 	local SecondsText = Seconds < 10 and ("0" .. tostring(Seconds)) or tostring(Seconds)
 	return MinutesText .. ":" .. SecondsText
 end
-
 Library.OldNotify = Library.Notify
 Library.Notify = function(Data, Body, Time)
 	Functions.Notify({ Title = Body, Time = Time or 5 })
 end
-
 if not LocalPlayer.Character or not CurrentRooms:FindFirstChildOfClass("Model") then
 	Functions.Notify({ Title = "等游戏加载..." })
 	while not LocalPlayer.Character or not CurrentRooms:FindFirstChildOfClass("Model") do
@@ -6067,7 +5352,6 @@ if not LocalPlayer.Character or not CurrentRooms:FindFirstChildOfClass("Model") 
 	end
 	task.wait(4)
 end
-
 if not RemotesFolder then
 	if Services.ReplicatedStorage:FindFirstChild("EntityInfo") then
 		RemotesFolder = Services.ReplicatedStorage:FindFirstChild("EntityInfo")
@@ -6075,51 +5359,40 @@ if not RemotesFolder then
 		RemotesFolder = Services.ReplicatedStorage:FindFirstChild("Bricks")
 	end
 end
-
 if Floor == "Hotel" and RemotesFolder.Name == "Bricks" then
 	Floor = "OldHotel"
 end
-
 if not LiveModifiers then
 	LiveModifiers = Instance.new("Folder")
 end
-
 if not FloorReplicated then
 	FloorReplicated = Instance.new("Folder")
 end
-
 local FakeEvents = {
 	Screech = Instance.new("RemoteEvent"),
 	Shade   = Instance.new("RemoteEvent"),
 	A90     = Instance.new("RemoteEvent"),
 	Surge   = Instance.new("RemoteEvent"),
 }
-
 FakeEvents.Screech.Name  = "Screech"
 FakeEvents.Shade.Name    = "ShadeResult"
 FakeEvents.A90.Name      = "A90"
 FakeEvents.Surge.Name    = "SurgeRemote"
-
 FakeEvents.Screech_Real = RemotesFolder:WaitForChild("Screech")
 FakeEvents.Shade_Real   = RemotesFolder:WaitForChild("ShadeResult")
 FakeEvents.A90_Real     = RemotesFolder:FindFirstChild("A90")
 FakeEvents.Surge_Real   = RemotesFolder:FindFirstChild("SurgeRemote")
-
 if RemotesFolder:FindFirstChild("FootstepRemoteThatWeNeed") then
     local RealRemote = RemotesFolder:FindFirstChild("FootstepRemoteThatWeNeed")
     RealRemote:Destroy()
-
     local FakeRemote = Instance.new("RemoteEvent", RemotesFolder)
     FakeRemote.Name = "FootstepRemoteThatWeNeed"
 end
-
 Globals.FogInstances = {}
 Globals.OldFog = Services.Lighting.FogEnd
-
 for _, Object in Services.Lighting:GetChildren() do
 	if Object:IsA("Atmosphere") then
 		Object:SetAttribute("Density_Old", Object.Density)
-
 		local AtmoConnection = Object:GetPropertyChangedSignal("Density"):Connect(function()
 			if Object.Density ~= 0 then
 				Object:SetAttribute("Density_Old", Object.Density)
@@ -6128,22 +5401,17 @@ for _, Object in Services.Lighting:GetChildren() do
 				Object.Density = 0
 			end
 		end)
-
 		Object.Destroying:Once(function()
 			AtmoConnection:Disconnect()
 		end)
-
 		table.insert(Connections, AtmoConnection)
 		table.insert(Globals.FogInstances, Object)
 	end
 end
-
 Globals.SeekNodesFolder = Instance.new("Folder", Services.Workspace)
 Globals.SeekNodesFolder.Name = Abysall.ESPLibrary:GenerateRandomString()
-
 Globals.RoomsNodesFolder = Instance.new("Folder", Services.Workspace)
 Globals.RoomsNodesFolder.Name = Abysall.ESPLibrary:GenerateRandomString()
-
 Functions.SendChat = function(Message)
 	local Folder = Services.ReplicatedStorage:FindFirstChild("DefaultChatSystemEvents") or Instance.new("Folder")
 	local Event = Folder:FindFirstChild("SayMessageRequest") or Instance.new("RemoteEvent")
@@ -6151,18 +5419,15 @@ Functions.SendChat = function(Message)
 	local Channel = (Services.TextChatService:FindFirstChild("TextChannels") and Services.TextChatService.TextChannels:FindFirstChild("RBXGeneral")) or Instance.new("TextChannel")
 	Channel:SendAsync(Message)
 end
-
 Functions.IsCrouching = function()
 	if Floor == "Fools" or Floor == "OldHotel" then
 		return Character:GetAttribute("Crouching")
 	end
 	return CollisionPart.CollisionGroup == "PlayerCrouching"
 end
-
 Functions.GetInjuriesSpeed = function()
 	return 0.075 * (Humanoid.MaxHealth - Humanoid.Health)
 end
-
 Functions.GetCurrentSpeed = function()
 	local Speed = 15
 	Speed += Character:GetAttribute("SpeedBoost") or 0
@@ -6185,7 +5450,6 @@ Functions.GetCurrentSpeed = function()
 	end
 	return Speed
 end
-
 Functions.GetMousePosition = function()
 	if Library.IsMobile then
 		return Vector2.new(Camera.ViewportSize.X / 2, Camera.ViewportSize.Y / 2)
@@ -6193,22 +5457,18 @@ Functions.GetMousePosition = function()
 	local MouseLocation = Services.UserInputService:GetMouseLocation()
 	return Vector2.new(MouseLocation.X, MouseLocation.Y)
 end
-
 Functions.FormatOxygen = function(Oxygen)
 	return "氧气: " .. (math.floor(Oxygen * 10) / 10) .. "%"
 end
-
 Functions.IsHidePersistent = function()
 	return Floor == "Mines"
 		or Floor == "Ripple"
 		or Floor == "Party"
 		or LiveModifiers:FindFirstChild("HideLevel2") ~= nil
 end
-
 Functions.GetPlayerFromMouse = function(TargetPart, MaxDistance)
 	local Closest
 	local ClosestDistance = math.huge
-
 	for _, Player in Services.Players:GetPlayers() do
 		local Char = Player.Character
 		if Char then
@@ -6226,7 +5486,6 @@ Functions.GetPlayerFromMouse = function(TargetPart, MaxDistance)
 	end
 	return Closest
 end
-
 local EntityDistances = {
 	["RushMoving"]    = 85,
 	["Scribbles"]	  = 100,
@@ -6240,18 +5499,14 @@ local EntityDistances = {
 	["BackdoorRush"]  = 85,
 	["CustomEntity"]  = 85,
 }
-
 Functions.GetNearestEntity = function(CheckDisabled, List, UseRaycasting)
 	local Nearest = { Distance = math.huge, Object = nil }
-
 	for _, Entity in Objects.Entities do
 		if not Entity or not Entity:IsA("Model") or not Entity:IsDescendantOf(Services.Workspace) then continue end
 		if not EntityDistances[Entity.Name] or not Entity.PrimaryPart then continue end
-
 		local EntityData = Entities[Entity.Name]
 		if not EntityData then continue end
 		if List and List[EntityData.Alias] then continue end
-
 		local Distance = LocalPlayer:DistanceFromCharacter(Entity.PrimaryPart.Position)
 		if Distance < EntityDistances[Entity.Name] and Distance < Nearest.Distance then
 			if not CheckDisabled or Entity:GetAttribute("Inactive") ~= true then
@@ -6262,11 +5517,9 @@ Functions.GetNearestEntity = function(CheckDisabled, List, UseRaycasting)
 	end
 	return Nearest.Object
 end
-
 Functions.GetNearestFigure = function()
 	local Nearest = { Distance = math.huge, Object = nil }
 	local FigureNames = { FigureRig = true, FigureRagdoll = true, Figure = true }
-
 	for _, Object in Objects.Entities do
 		if Object:IsA("Model") and Object.PrimaryPart and FigureNames[Object.Name] then
 			local Distance = LocalPlayer:DistanceFromCharacter(Object.PrimaryPart.Position)
@@ -6278,22 +5531,17 @@ Functions.GetNearestFigure = function()
 	end
 	return Nearest.Object
 end
-
 Functions.GetNearestHidingSpot = function()
 	local Nearest = { Distance = math.huge, Object = nil }
 	local LastHideSpot = Character:FindFirstChild("LastHideSpot")
-
 	local function IsHidingSpotName(Name)
 		if typeof(Name) ~= "string" then return false end
 		return string.find(string.lower(Name), "hidingspot") or string.find(string.lower(Name), "hiding_spot")
 	end
-
 	local function GetHidePrompt(Object)
 	if not Object then return nil end
-
 	local Prompt = Object:FindFirstChild("HidePrompt") or Object:FindFirstChild("HidingPrompt")
 	if Prompt then return Prompt end
-
 	for _, Child in Object:GetDescendants() do
 		if (Child:IsA("ProximityPrompt") or Child:IsA("InteractPrompt"))
 			and (Child.Name == "HidePrompt" or Child.Name == "HidingPrompt" or IsHidingSpotName(Child.Name))
@@ -6301,14 +5549,11 @@ Functions.GetNearestHidingSpot = function()
 			return Child
 		end
 	end
-
 	if IsHidingSpotName(Object.Name) or IsHidingSpotName(Object.Parent and Object.Parent.Name) then
 		return Object:FindFirstChild("HidePrompt") or Object:FindFirstChild("HidingPrompt")
 	end
-
 	return nil
 	end
-
 	local function TryObject(Object)
 		if not Object or not Object:IsDescendantOf(Services.Workspace) then return end
 		if not Object.PrimaryPart and not Object:FindFirstChildOfClass("BasePart") then return end
@@ -6325,17 +5570,13 @@ Functions.GetNearestHidingSpot = function()
 			end
 		end
 	end
-
 	for _, Object in Objects.HidingSpots do
 		TryObject(Object)
 	end
-
 	return Nearest.Object
 end
-
 Functions.GetNearestTurnNode = function()
 	local Nearest = { Distance = math.huge, Object = nil }
-
 	for _, Node in Objects.SeekNodes do
 		local Distance = LocalPlayer:DistanceFromCharacter(Node.Position)
 		if Distance < Options.AutoSteerMinecartTurnDistance.Value and Distance < Nearest.Distance then
@@ -6345,10 +5586,8 @@ Functions.GetNearestTurnNode = function()
 	end
 	return Nearest.Object
 end
-
 Functions.GetNearestDuckBoard = function()
 	local Nearest = { Distance = math.huge, Object = nil }
-
 	for _, Board in Objects.SeekDuckBoards do
 		if Board.PrimaryPart then
 			local Distance = LocalPlayer:DistanceFromCharacter(Board.PrimaryPart.Position)
@@ -6360,7 +5599,6 @@ Functions.GetNearestDuckBoard = function()
 	end
 	return Nearest.Object
 end
-
 Functions.GetCurrentAnchor = function()
 	local AnchorCode = Globals.MainUI.AnchorHintFrame.AnchorCode.Text
 	for _, Anchor in Objects.Objectives do
@@ -6371,11 +5609,9 @@ Functions.GetCurrentAnchor = function()
 		end
 	end
 end
-
 Functions.GetMinecart = function()
 	return Camera:FindFirstChild("MinecartRig") ~= nil
 end
-
 Functions.HasItem = function(Name, OnlyCharacter)
 	if not OnlyCharacter and LocalPlayer.Backpack:FindFirstChild(Name) then
 		return LocalPlayer.Backpack:FindFirstChild(Name)
@@ -6383,7 +5619,6 @@ Functions.HasItem = function(Name, OnlyCharacter)
 		return Character:FindFirstChild(Name)
 	end
 end
-
 Functions.GetFlyVelocity = function()
 	if Humanoid.MoveDirection == Vector3.zero then
 		return Humanoid.MoveDirection
@@ -6396,13 +5631,10 @@ Functions.GetFlyVelocity = function()
 	end
 	return Velocity.Unit
 end
-
 Globals.PromptContainer = Instance.new("Folder")
 Globals.PromptContainer.Name = "PromptContainer"
 Globals.PromptContainer.Parent = GetHiddenContainer()
-
 local ESPBlacklist = {}
-
 local ESPLabelCN = {
 	["Moonlight Door"] = "月光门", ["Vending Machine"] = "贩卖机", ["Water Cooler"] = "饮水机",
 	["Large Printer"] = "打印机", ["Trashcan"] = "垃圾桶", ["Coin Roll"] = "金币", ["Terminal"] = "终端",
@@ -6441,21 +5673,17 @@ local ESPLabelCN = {
 	["Rift Jar"] = "裂隙罐", ["Aloe Vera"] = "芦荟", ["Donut"] = "甜甜圈", ["Lotus"] = "莲花",
 	["Boxing Gloves"] = "拳击手套", ["Green Herb"] = "草药",
 }
-
 Functions.TranslateESPLabel = function(Text)
 	if typeof(Text) ~= "string" then
 		return Text
 	end
-
 	if ESPLabelCN[Text] then
 		return ESPLabelCN[Text]
 	end
-
 	local DoorNumber = Text:match("^Door (%d+)$")
 	if DoorNumber then
 		return "门 " .. DoorNumber
 	end
-
 	if Text:match("^Gold Pile %[") then
 		return Text:gsub("^Gold Pile %[", "金币 [")
 	end
@@ -6471,23 +5699,18 @@ Functions.TranslateESPLabel = function(Text)
 	if Text:match("^Correct Box %(") then
 		return Text:gsub("^Correct Box %(", "正确的箱子 (")
 	end
-
 	return Text
 end
-
 Functions.FindNextClosedDoor = function(StartRoomOverride)
 	local LiveRooms = workspace:FindFirstChild("CurrentRooms")
 	if not LiveRooms then
 		return nil, nil
 	end
-
 	local StartRoom = tonumber(StartRoomOverride)
 		or tonumber(LatestRoom.Value)
 		or tonumber(LocalPlayer:GetAttribute("CurrentRoom"))
 		or 0
-
 	local BestDoor, BestNumber = nil, math.huge
-
 	for _, Room in ipairs(LiveRooms:GetChildren()) do
 		local RoomNum = tonumber(Room.Name)
 		if RoomNum and RoomNum >= StartRoom and RoomNum < BestNumber then
@@ -6502,82 +5725,62 @@ Functions.FindNextClosedDoor = function(StartRoomOverride)
 			end
 		end
 	end
-
 	return BestDoor, BestNumber
 end
-
 Functions.OpenDoorAndWait = function(Door, Timeout)
 	if not Door then
 		return false
 	end
-
 	Timeout = Timeout or 12
-
 	local Char = LocalPlayer.Character
 	if Char then
 		pcall(function()
 			Char:PivotTo(Door:GetPivot())
 		end)
 	end
-
 	local StartTime = tick()
-
 	while tick() - StartTime < Timeout do
 		if not Door.Parent then
 			return true
 		end
-
 		if Door:GetAttribute("Opened") == true or Door:GetAttribute("Open") == true then
 			return true
 		end
-
 		local ClientOpen = Door:FindFirstChild("ClientOpen")
 		if ClientOpen then
 			pcall(function() ClientOpen:FireServer() end)
 			pcall(function() ClientOpen:Fire() end)
 		end
-
 		task.wait(0.08)
 	end
-
 	return Door:GetAttribute("Opened") == true or Door:GetAttribute("Open") == true
 end
-
 Functions.AddESP = function(ESPOptions, RoomBased)
 	local Object = ESPOptions.Object
-
 	ESPOptions.Text = Functions.TranslateESPLabel(ESPOptions.Text)
-
 	if table.find(ESPBlacklist, Object) then
 		return
 	end
-
 	if RoomBased then
 		local CurrentRoom = tonumber(LocalPlayer:GetAttribute("CurrentRoom"))
 		local ObjectRoom = tonumber(Object:GetAttribute("ParentRoom"))
-
 		if ObjectRoom == CurrentRoom or (table.find(Objects.Doors, Object) and ObjectRoom == CurrentRoom + 1) then
 			Abysall.ESPLibrary:AddESP(ESPOptions)
 		end
-
 		local RoomConnection = LocalPlayer:GetAttributeChangedSignal("CurrentRoom"):Connect(function()
 			if Abysall.ESPLibrary.ColorTable[Object] then
 				ESPOptions.Color = Abysall.ESPLibrary.ColorTable[Object]
 			end
-
 			local NewCurrentRoom = tonumber(LocalPlayer:GetAttribute("CurrentRoom"))
 			local ObjRoom = tonumber(Object:GetAttribute("ParentRoom"))
-
 			if ObjRoom == NewCurrentRoom or (table.find(Objects.Doors, Object) and ObjRoom == NewCurrentRoom + 1) then
 				Abysall.ESPLibrary:AddESP(ESPOptions)
 			else
 				Abysall.ESPLibrary:RemoveESP(Object)
 			end
 		end)
-
 		table.insert(Connections, RoomConnection)
 		ESPConnections[Object] = RoomConnection
-
 		Object.Destroying:Once(function()
 			RoomConnection:Disconnect()
 			if Abysall then
@@ -6590,7 +5793,6 @@ Functions.AddESP = function(ESPOptions, RoomBased)
 		Abysall.ESPLibrary:AddESP(ESPOptions)
 	end
 end
-
 Functions.RemoveESP = function(Object)
 	local Conn = ESPConnections[Object]
 	if Conn then
@@ -6601,11 +5803,9 @@ Functions.RemoveESP = function(Object)
 	end
 	Abysall.ESPLibrary:RemoveESP(Object)
 end
-
 Functions.BlacklistESP = function(Object)
 	table.insert(ESPBlacklist, Object)
 end
-
 Functions.GetDoorNumber = function(Object)
 	local DoorNumber = tonumber(Object.Parent.Name) or tonumber(Object.Parent.Parent.Name)
 	if DoorNumber then
@@ -6617,24 +5817,19 @@ Functions.GetDoorNumber = function(Object)
 	if Floor == "Backdoor" then
 		DoorNumber = DoorNumber - 50
 	end
-
 	return tostring(DoorNumber)
 end
-
 Functions.GetLibraryCode = function()
 	local Paper = Character:FindFirstChild("LibraryHintPaper")
 		or Character:FindFirstChild("LibraryHintPaperHard")
 		or LocalPlayer.Backpack:FindFirstChild("LibraryHintPaper")
 		or LocalPlayer.Backpack:FindFirstChild("LibraryHintPaperHard")
-
 	if Paper and Paper:FindFirstChild("UI") then
 		local Code = {}
 		local CodeLength = Floor == "Fools" and 10 or 5
 		for I = 1, CodeLength do Code[I] = "_" end
-
 		local HintChildren = LocalPlayer.PlayerGui.PermUI.Hints:GetChildren()
 		local UIChildren = Paper.UI:GetChildren()
-
 		for _, Hint in HintChildren do
 			for _, UIChild in UIChildren do
 				if Hint:IsA("ImageLabel") and UIChild:IsA("ImageLabel")
@@ -6649,14 +5844,12 @@ Functions.GetLibraryCode = function()
 	end
 	return Floor == "Fools" and "__________" or "_____"
 end
-
 Globals.UsedRandomCodes = {}
 Functions.GetRandomCode = function()
     local CodeTemplate = Functions.GetLibraryCode()
     if not CodeTemplate then
         return nil
     end
-
     local NewCode
     local Tries = 0
     repeat
@@ -6665,11 +5858,9 @@ Functions.GetRandomCode = function()
         end)
         Tries = Tries + 1
     until not Globals.UsedRandomCodes[NewCode] or Tries >= 10
-
     Globals.UsedRandomCodes[NewCode] = true
     return NewCode
 end
-
 local Window = Library:CreateWindow({
 	Title = "BCNK",
 	Footer = "DooRs",
@@ -6681,11 +5872,7 @@ local Window = Library:CreateWindow({
 	MenuFadeTime = 0,
 	CornerRadius = 6,
 })
-
-
-
 Abysall.Interface.ApplyInfoTab(Window)
-
 local Tabs = {
 	General = Window:AddTab("通用", "house"),
 	Exploits = Window:AddTab("漏洞", "shield"),
@@ -6696,7 +5883,6 @@ local Tabs = {
 	Halloween = Window:AddTab("万圣节", "rbxassetid://101034055693026"),
 	Utility = Window:AddTab("其它", "rbxassetid://80017304328364"),
 }
-
 Groupboxes.General_Character = Tabs.General:AddLeftGroupbox("角色")
 Groupboxes.General_Character:AddSlider("SpeedBoostSlider", {
 	Text = "移动速度", Min = 0, Max = 100, Default = 0, Rounding = 0, Compact = true
@@ -6724,15 +5910,12 @@ Groupboxes.General_Character:AddToggle("RemoveClosetDelay", {
 Groupboxes.General_Character:AddToggle("RemoveAcceleration", {
 	Text = "防滑", Default = false, Tooltip = "防止移动时产生惯性"
 })
-
 local CustomPhysics
-
 Options.SpeedBoostSlider:OnChanged(function(Value)
 	if RemotesFolder:FindFirstChild("Crouch") then
 		RemotesFolder.Crouch:FireServer(Value and true or Functions.IsCrouching(), true)
 	end
 end)
-
 Toggles.NoclipToggle:AddKeyPicker("NoclipKeybind", {
 	Text = "穿墙", Default = "N", Mode = "Toggle", SyncToggleState = true
 })
@@ -6741,7 +5924,6 @@ Toggles.RemoveAcceleration:OnChanged(function(Value)
 		Index.CustomPhysicalProperties = Value and CustomPhysics or Old
 	end
 end)
-
 Groupboxes.General_Character:AddDivider()
 Groupboxes.General_Character:AddToggle("EnableCharacterJump", {
 	Text = "启用跳跃", Default = false, Tooltip = "允许你跳跃"
@@ -6752,10 +5934,8 @@ Groupboxes.General_Character:AddToggle("EnableCharacterSlide", {
 Groupboxes.General_Character:AddToggle("InfiniteJumps", {
 	Text = "启用跳跃", Default = false, Tooltip = "允许你在空中连续跳跃"
 })
-
 local OldJump = false
 local OldSlide = false
-
 Toggles.SpeedBoostToggle:OnChanged(function(Value)
 	if Humanoid then
 		Humanoid.WalkSpeed = Functions.GetCurrentSpeed() + (Value and Options.SpeedBoostSlider.Value or 0)
@@ -6771,7 +5951,6 @@ Toggles.EnableCharacterSlide:OnChanged(function(Value)
 		Character:SetAttribute("CanSlide", Value and true or OldSlide)
 	end
 end)
-
 Groupboxes.General_Self = Tabs.General:AddLeftGroupbox("自身")
 Groupboxes.General_Self:AddToggle("DoorReachToggle", {
 	Text = "开门距离", Default = false, Tooltip = "允许你在远距离开门"
@@ -6792,7 +5971,6 @@ LocalPlayer.Idled:Connect(function()
 		Services.VirtualUser:ClickButton2(Vector2.new())
 	end
 end)
-
 Groupboxes.General_Self:AddDivider()
 Groupboxes.General_Self:AddSlider("PromptReachSlider", {
 	Text = "交互距离", Min = 1, Max = 2, Default = 1, Rounding = 1, Compact = true
@@ -6803,7 +5981,6 @@ Groupboxes.General_Self:AddToggle("InstantPrompts", {
 Groupboxes.General_Self:AddToggle("PromptClip", {
 	Text = "穿墙交互", Default = false, Tooltip = "允许你隔墙触发交互"
 })
-
 Options.PromptReachSlider:OnChanged(function(Value)
 	for _, Prompt in Objects.Prompts do
 		Prompt.MaxActivationDistance = Prompt:GetAttribute("MaxActivationDistance_Old") * Value
@@ -6819,7 +5996,6 @@ Toggles.PromptClip:OnChanged(function(Value)
 		Prompt.RequiresLineOfSight = Value and false or Prompt:GetAttribute("RequiresLineOfSight_Old")
 	end
 end)
-
 Groupboxes.Self_Automation = Tabs.General:AddRightGroupbox("自动化")
 Groupboxes.Self_Automation:AddToggle("AutoBreakerBox", {
 	Text = "自动解点箱", Default = false, Tooltip = "自动解电箱"
@@ -6840,7 +6016,6 @@ Toggles.AutoBreakerBox:OnChanged(function(Value)
 		end
 	end
 end)
-
 Groupboxes.Self_Automation:AddToggle("AutoHeartbeatMinigame", { Text = "自动心跳小游戏", Default = false, Tooltip = "让 Figure 心跳小游戏永不甘心", Disabled = not Functions.CheckCompatability({"hookmetamethod", "newcclosure", "getnamecallmethod"}), DisabledTooltip = Globals.IncompatibleMessage })
 Groupboxes.Self_Automation:AddDivider()
 Groupboxes.Self_Automation:AddToggle("AutoUnlockPadlockToggle", {
@@ -6919,7 +6094,6 @@ Groupboxes.Self_Automation:AddDropdown("SpecateEntityMode", {
 	Default = 1,
 	AllowNull = true
 })
-
 Groupboxes.Self_Misc = Tabs.General:AddRightGroupbox("杂项")
 Groupboxes.Self_Misc:AddButton({
 	Text = "再来一局", Tooltip = "单点新的一局再点一次取消", DoubleClick = true,
@@ -6952,24 +6126,17 @@ Groupboxes.Self_Misc:AddButton({
 		end
 	end
 })
-
-
 Tabs.General:UpdateWarningBox({
 	Visible = true,
 	Title = "风险警告",
 	Text = "红色标记的功能有些可能不起作用",
 })
-
-
 Toggles.SkipSeekHotel:OnChanged(function(Value)
 	if not Value then return end
 	if Floor ~= "Hotel" then return end
-
 	task.spawn(function()
 		print("started")
-
 		local currentRooms
-
 		repeat
 			if not Toggles.SkipSeekHotel.Value or Floor ~= "Hotel" then
 				return
@@ -6977,24 +6144,17 @@ Toggles.SkipSeekHotel:OnChanged(function(Value)
 			currentRooms = workspace:FindFirstChild("CurrentRooms")
 			task.wait()
 		until currentRooms
-
 		print("got currentrooms")
-
 		local lastTriggerRoom = nil
-
 		while Toggles.SkipSeekHotel.Value and Floor == "Hotel" do
 			local triggerRoom = nil
-
 			print("waiting for trigger")
-
 			repeat
 				if not Toggles.SkipSeekHotel.Value or Floor ~= "Hotel" then
 					return
 				end
-
 				currentRooms = workspace:FindFirstChild("CurrentRooms")
 				local currentRoomNum = tonumber(LocalPlayer:GetAttribute("CurrentRoom"))
-
 				if currentRoomNum and currentRoomNum ~= lastTriggerRoom then
 					local room = currentRooms and currentRooms:FindFirstChild(tostring(currentRoomNum))
 					if room then
@@ -7005,18 +6165,13 @@ Toggles.SkipSeekHotel:OnChanged(function(Value)
 						end
 					end
 				end
-
 				task.wait()
 			until triggerRoom
-
 			lastTriggerRoom = triggerRoom
-
 			local roomNum = triggerRoom
-
 			while Toggles.SkipSeekHotel.Value and Floor == "Hotel" do
 				roomNum += 1
 				print("looking for room", roomNum)
-
 				local room
 				repeat
 					if not Toggles.SkipSeekHotel.Value or Floor ~= "Hotel" then
@@ -7026,9 +6181,7 @@ Toggles.SkipSeekHotel:OnChanged(function(Value)
 					room = currentRooms and currentRooms:FindFirstChild(tostring(roomNum))
 					task.wait()
 				until room
-
 				print("found room", roomNum)
-
 				local hasSeekArm = false
 				local assets = room:FindFirstChild("Assets")
 				if assets then
@@ -7040,7 +6193,6 @@ Toggles.SkipSeekHotel:OnChanged(function(Value)
 						end
 					end
 				end
-
 				local door
 				repeat
 					if not Toggles.SkipSeekHotel.Value or Floor ~= "Hotel" then
@@ -7049,9 +6201,7 @@ Toggles.SkipSeekHotel:OnChanged(function(Value)
 					door = room:FindFirstChild("Door", true)
 					task.wait()
 				until door
-
 				print("found door, teleporting")
-
 				repeat
 					if not Toggles.SkipSeekHotel.Value or Floor ~= "Hotel" then
 						return
@@ -7061,39 +6211,28 @@ Toggles.SkipSeekHotel:OnChanged(function(Value)
 					end
 					task.wait()
 				until door:GetAttribute("Opened") == true
-
 				print("door opened")
-
 				if hasSeekArm then
 					if not Character then
 						return
 					end
-
 					print("voiding")
-
 					local voidCFrame = Character:GetPivot() + Vector3.new(0, -2500, 0)
-
 					task.wait(0.25)
-
 					for _ = 1, 20 do
 						Character:PivotTo(voidCFrame)
 						task.wait()
 					end
-
 					task.wait(0.3)
-
 					for _ = 1, 15 do
 						Character:PivotTo(voidCFrame)
 						task.wait()
 					end
-
 					task.wait(0.2)
-
 					for _ = 1, 10 do
 						Character:PivotTo(voidCFrame)
 						task.wait()
 					end
-
 					print("done voiding")
 					break
 				end
@@ -7101,402 +6240,311 @@ Toggles.SkipSeekHotel:OnChanged(function(Value)
 		end
 	end)
 end)
-
 Toggles.AutoLibrary:OnChanged(function(AutoLibraryEnabled)
 	if AutoLibraryConnection then
 		task.cancel(AutoLibraryConnection)
 		AutoLibraryConnection = nil
 	end
-
 	if AutoLibraryRoomConnection then
 		AutoLibraryRoomConnection:Disconnect()
 		AutoLibraryRoomConnection = nil
 	end
-
 	if not AutoLibraryEnabled then
 		return
 	end
-
 	AutoLibraryConnection = task.spawn(function()
 		local AutoLibraryPlayers = game:GetService("Players")
 		local AutoLibraryLocalPlayer = AutoLibraryPlayers.LocalPlayer
 		local AutoLibraryCharacter = AutoLibraryLocalPlayer.Character or AutoLibraryLocalPlayer.CharacterAdded:Wait()
 		local AutoLibraryHumanoidRootPart = AutoLibraryCharacter:WaitForChild("HumanoidRootPart")
-
 		local AutoLibraryCurrentRooms = workspace:WaitForChild("CurrentRooms")
 		local AutoLibraryRoom50 = AutoLibraryCurrentRooms:WaitForChild("50")
 		local AutoLibraryLiveHintBooks = {}
 		local AutoLibraryHintPaperObtained = false
-
 		local function AutoLibraryIsInRoom50(AutoLibraryObject)
 			return AutoLibraryObject
 				and AutoLibraryObject:IsDescendantOf(AutoLibraryRoom50)
 				and AutoLibraryObject:IsDescendantOf(AutoLibraryCurrentRooms)
 				and AutoLibraryObject:IsDescendantOf(workspace)
 		end
-
 		local function AutoLibraryIsActuallyInRoom50()
 			return tonumber(AutoLibraryLocalPlayer:GetAttribute("CurrentRoom")) == 50
 		end
-
 		while AutoLibraryEnabled and not AutoLibraryIsActuallyInRoom50() do
 			task.wait(0.05)
 		end
-
 		if not AutoLibraryEnabled then
 			return
 		end
-
 		local function AutoLibraryHasHintPaper()
 			AutoLibraryCharacter = AutoLibraryLocalPlayer.Character
-
 			if not AutoLibraryCharacter then
 				return false
 			end
-
 			local AutoLibraryBackpackPaper = AutoLibraryLocalPlayer.Backpack:FindFirstChild("LibraryHintPaper", true)
 			local AutoLibraryCharacterPaper = AutoLibraryCharacter:FindFirstChild("LibraryHintPaper", true)
-
 			return AutoLibraryBackpackPaper ~= nil or AutoLibraryCharacterPaper ~= nil
 		end
-
 		local function AutoLibraryGetObjectCFrame(AutoLibraryObject)
 			if not AutoLibraryIsActuallyInRoom50() then
 				return nil
 			end
-
 			if not AutoLibraryIsInRoom50(AutoLibraryObject) then
 				return nil
 			end
-
 			if AutoLibraryObject:IsA("Model") then
 				return AutoLibraryObject:GetPivot()
 			elseif AutoLibraryObject:IsA("BasePart") then
 				return AutoLibraryObject.CFrame
 			end
-
 			local AutoLibraryObjectPart = AutoLibraryObject:FindFirstChildWhichIsA("BasePart", true)
-
 			if AutoLibraryObjectPart then
 				return AutoLibraryObjectPart.CFrame
 			end
-
 			return nil
 		end
-
 		local function AutoLibraryFindBooks(AutoLibraryObject)
 			if not AutoLibraryIsActuallyInRoom50() then
 				return
 			end
-
 			if not AutoLibraryIsInRoom50(AutoLibraryObject) then
 				return
 			end
-
 			if AutoLibraryObject.Name == "LiveHintBook" then
 				if not table.find(AutoLibraryLiveHintBooks, AutoLibraryObject) then
 					table.insert(AutoLibraryLiveHintBooks, AutoLibraryObject)
 				end
 			end
-
 			for _, AutoLibraryDescendant in ipairs(AutoLibraryObject:GetDescendants()) do
 				if AutoLibraryDescendant.Name == "LiveHintBook"
 					and AutoLibraryIsInRoom50(AutoLibraryDescendant) then
-
 					if not table.find(AutoLibraryLiveHintBooks, AutoLibraryDescendant) then
 						table.insert(AutoLibraryLiveHintBooks, AutoLibraryDescendant)
 					end
 				end
 			end
 		end
-
 		for _, AutoLibraryDescendant in ipairs(AutoLibraryRoom50:GetDescendants()) do
 			if not AutoLibraryEnabled or not AutoLibraryIsActuallyInRoom50() then
 				return
 			end
-
 			if AutoLibraryDescendant.Name == "LiveHintBook"
 				and AutoLibraryIsInRoom50(AutoLibraryDescendant) then
-
 				if not table.find(AutoLibraryLiveHintBooks, AutoLibraryDescendant) then
 					table.insert(AutoLibraryLiveHintBooks, AutoLibraryDescendant)
 				end
 			end
 		end
-
 		AutoLibraryRoomConnection = AutoLibraryRoom50.DescendantAdded:Connect(function(AutoLibraryAddedObject)
 			if not AutoLibraryEnabled then
 				return
 			end
-
 			if not AutoLibraryIsActuallyInRoom50() then
 				return
 			end
-
 			if not AutoLibraryIsInRoom50(AutoLibraryAddedObject) then
 				return
 			end
-
 			AutoLibraryFindBooks(AutoLibraryAddedObject)
 		end)
-
 		while AutoLibraryEnabled
 			and AutoLibraryIsActuallyInRoom50()
 			and #AutoLibraryLiveHintBooks < 3 do
-
 			for _, AutoLibraryDescendant in ipairs(AutoLibraryRoom50:GetDescendants()) do
 				if not AutoLibraryEnabled or not AutoLibraryIsActuallyInRoom50() then
 					return
 				end
-
 				if AutoLibraryDescendant.Name == "LiveHintBook"
 					and AutoLibraryIsInRoom50(AutoLibraryDescendant)
 					and not table.find(AutoLibraryLiveHintBooks, AutoLibraryDescendant) then
-
 					table.insert(AutoLibraryLiveHintBooks, AutoLibraryDescendant)
 				end
 			end
-
 			if #AutoLibraryLiveHintBooks >= 3 then
 				break
 			end
-
 			task.wait(0.05)
 		end
-
 		while AutoLibraryEnabled
 			and AutoLibraryIsActuallyInRoom50()
 			and not AutoLibraryHintPaperObtained do
-
 			if AutoLibraryHasHintPaper() then
 				AutoLibraryHintPaperObtained = true
 				break
 			end
-
 			for AutoLibraryIndex = #AutoLibraryLiveHintBooks, 1, -1 do
 				if not AutoLibraryIsActuallyInRoom50() then
 					return
 				end
-
 				local AutoLibraryLiveHintBook = AutoLibraryLiveHintBooks[AutoLibraryIndex]
-
 				if not AutoLibraryIsInRoom50(AutoLibraryLiveHintBook) then
 					table.remove(AutoLibraryLiveHintBooks, AutoLibraryIndex)
 					continue
 				end
-
 				while AutoLibraryEnabled
 					and AutoLibraryIsActuallyInRoom50()
 					and not AutoLibraryHintPaperObtained
 					and AutoLibraryLiveHintBook.Parent
 					and AutoLibraryIsInRoom50(AutoLibraryLiveHintBook) do
-
 					if AutoLibraryHasHintPaper() then
 						AutoLibraryHintPaperObtained = true
 						break
 					end
-
 					AutoLibraryCharacter = AutoLibraryLocalPlayer.Character or AutoLibraryLocalPlayer.CharacterAdded:Wait()
 					AutoLibraryHumanoidRootPart = AutoLibraryCharacter:FindFirstChild("HumanoidRootPart")
-
 					if not AutoLibraryHumanoidRootPart then
 						task.wait()
 						continue
 					end
-
 					local AutoLibraryBookCFrame = AutoLibraryGetObjectCFrame(AutoLibraryLiveHintBook)
-
 					if AutoLibraryBookCFrame
 						and AutoLibraryIsActuallyInRoom50()
 						and AutoLibraryIsInRoom50(AutoLibraryLiveHintBook) then
-
 						AutoLibraryHumanoidRootPart.CFrame = AutoLibraryBookCFrame
 					end
-
 					for _, AutoLibraryPromptDescendant in ipairs(AutoLibraryLiveHintBook:GetDescendants()) do
 						if AutoLibraryPromptDescendant:IsA("ProximityPrompt")
 							and AutoLibraryIsInRoom50(AutoLibraryPromptDescendant)
 							and AutoLibraryIsActuallyInRoom50() then
-
 							fireproximityprompt(AutoLibraryPromptDescendant)
 						end
 					end
-
 					task.wait(0.05)
 				end
-
 				if AutoLibraryHintPaperObtained then
 					break
 				end
 			end
-
 			if AutoLibraryHasHintPaper() then
 				AutoLibraryHintPaperObtained = true
 				break
 			end
-
 			local AutoLibraryHintPaper = AutoLibraryRoom50:FindFirstChild("LibraryHintPaper", true)
-
 			if AutoLibraryHintPaper
 				and AutoLibraryIsInRoom50(AutoLibraryHintPaper)
 				and AutoLibraryIsActuallyInRoom50() then
-
 				while AutoLibraryEnabled
 					and AutoLibraryIsActuallyInRoom50()
 					and not AutoLibraryHintPaperObtained
 					and AutoLibraryHintPaper.Parent
 					and AutoLibraryIsInRoom50(AutoLibraryHintPaper) do
-
 					if AutoLibraryHasHintPaper() then
 						AutoLibraryHintPaperObtained = true
 						break
 					end
-
 					AutoLibraryCharacter = AutoLibraryLocalPlayer.Character or AutoLibraryLocalPlayer.CharacterAdded:Wait()
 					AutoLibraryHumanoidRootPart = AutoLibraryCharacter:FindFirstChild("HumanoidRootPart")
-
 					if not AutoLibraryHumanoidRootPart then
 						task.wait()
 						continue
 					end
-
 					local AutoLibraryPaperCFrame = AutoLibraryGetObjectCFrame(AutoLibraryHintPaper)
-
 					if AutoLibraryPaperCFrame
 						and AutoLibraryIsActuallyInRoom50()
 						and AutoLibraryIsInRoom50(AutoLibraryHintPaper) then
-
 						AutoLibraryHumanoidRootPart.CFrame = AutoLibraryPaperCFrame * CFrame.new(0, 5, 0)
 					end
-
 					for _, AutoLibraryPromptDescendant in ipairs(AutoLibraryHintPaper:GetDescendants()) do
 						if AutoLibraryPromptDescendant:IsA("ProximityPrompt")
 							and AutoLibraryIsInRoom50(AutoLibraryPromptDescendant)
 							and AutoLibraryIsActuallyInRoom50() then
-
 							fireproximityprompt(AutoLibraryPromptDescendant)
 						end
 					end
-
 					task.wait(0.05)
 				end
 			end
-
 			task.wait(0.05)
 		end
 	end)
 end)
-
 Toggles.AutoBreakerRoom:OnChanged(function(AutoBreakerRoomEnabled)
 	if AutoBreakerRoomConnection then
 		task.cancel(AutoBreakerRoomConnection)
 		AutoBreakerRoomConnection = nil
 	end
-
 	if AutoBreakerRoomRoomConnection then
 		AutoBreakerRoomRoomConnection:Disconnect()
 		AutoBreakerRoomRoomConnection = nil
 	end
-
 	if not AutoBreakerRoomEnabled then
 		return
 	end
-
 	local AutoBreakerRoomGateFireTime = 5
 	local AutoBreakerRoomWaitAfterLever = 5
 	local AutoBreakerRoomBreakerSecondTime = 10
 	local AutoBreakerRoomWaitBeforeWeb = 4
 	local AutoBreakerRoomWebDuration = 20
-
 	AutoBreakerRoomConnection = task.spawn(function()
 		local AutoBreakerRoomPlayers = game:GetService("Players")
 		local AutoBreakerRoomCurrentRooms = workspace:WaitForChild("CurrentRooms")
 		local AutoBreakerRoom100 = AutoBreakerRoomCurrentRooms:WaitForChild("100")
-
 		local function AutoBreakerRoomIsActuallyInRoom100()
 			return tonumber(AutoBreakerRoomPlayers.LocalPlayer:GetAttribute("CurrentRoom")) == 100
 		end
-
 		local function AutoBreakerRoomIsInRoom100(AutoBreakerRoomObject)
 			return AutoBreakerRoomObject
 				and AutoBreakerRoomObject.Parent
 				and AutoBreakerRoomObject:IsDescendantOf(AutoBreakerRoom100)
 				and AutoBreakerRoomObject:IsDescendantOf(AutoBreakerRoomCurrentRooms)
 		end
-
 		local function AutoBreakerRoomGetObjectCFrame(AutoBreakerRoomObject)
 			if not AutoBreakerRoomIsActuallyInRoom100() or not AutoBreakerRoomIsInRoom100(AutoBreakerRoomObject) then
 				return nil
 			end
-
 			if AutoBreakerRoomObject:IsA("Model") then
 				return AutoBreakerRoomObject:GetPivot()
 			elseif AutoBreakerRoomObject:IsA("BasePart") then
 				return AutoBreakerRoomObject.CFrame
 			end
-
 			local AutoBreakerRoomPart = AutoBreakerRoomObject:FindFirstChildWhichIsA("BasePart", true)
 			return AutoBreakerRoomPart and AutoBreakerRoomPart.CFrame
 		end
-
 		local function AutoBreakerRoomGetHRP()
 			local AutoBreakerRoomCharacter = AutoBreakerRoomPlayers.LocalPlayer.Character
 			return AutoBreakerRoomCharacter and AutoBreakerRoomCharacter:FindFirstChild("HumanoidRootPart")
 		end
-
 		local function AutoBreakerRoomActivate(AutoBreakerRoomObject)
 			if not AutoBreakerRoomObject then
 				return
 			end
-
 			if AutoBreakerRoomObject:IsA("ProximityPrompt") then
 				fireproximityprompt(AutoBreakerRoomObject)
 				return
 			end
-
 			for _, AutoBreakerRoomDescendant in ipairs(AutoBreakerRoomObject:GetDescendants()) do
 				if AutoBreakerRoomDescendant:IsA("ProximityPrompt") then
 					fireproximityprompt(AutoBreakerRoomDescendant)
 				end
 			end
 		end
-
 		local function AutoBreakerRoomConstantTPAndActivate(AutoBreakerRoomTarget, AutoBreakerRoomDuration, AutoBreakerRoomInterval, AutoBreakerRoomOffset)
 			AutoBreakerRoomInterval = AutoBreakerRoomInterval or 0.04
 			AutoBreakerRoomOffset = AutoBreakerRoomOffset or CFrame.new()
 			local AutoBreakerRoomEndTime = os.clock() + (AutoBreakerRoomDuration or 3)
-
 			while AutoBreakerRoomEnabled
 				and AutoBreakerRoomIsActuallyInRoom100()
 				and AutoBreakerRoomIsInRoom100(AutoBreakerRoomTarget)
 				and os.clock() < AutoBreakerRoomEndTime do
-
 				local AutoBreakerRoomHRP = AutoBreakerRoomGetHRP()
 				local AutoBreakerRoomCF = AutoBreakerRoomGetObjectCFrame(AutoBreakerRoomTarget)
-
 				if AutoBreakerRoomHRP and AutoBreakerRoomCF then
 					AutoBreakerRoomHRP.CFrame = AutoBreakerRoomCF * AutoBreakerRoomOffset
 				end
-
 				AutoBreakerRoomActivate(AutoBreakerRoomTarget)
 				task.wait(AutoBreakerRoomInterval)
 			end
 		end
-
 		while AutoBreakerRoomEnabled do
 			while AutoBreakerRoomEnabled and not AutoBreakerRoomIsActuallyInRoom100() do
 				task.wait(0.1)
 			end
-
 			if not AutoBreakerRoomEnabled then
 				return
 			end
-
 			local AutoBreakerRoomPoles = {}
-
 			while AutoBreakerRoomEnabled and AutoBreakerRoomIsActuallyInRoom100() do
 				AutoBreakerRoomPoles = {}
-
 				for _, AutoBreakerRoomDescendant in ipairs(AutoBreakerRoom100:GetDescendants()) do
 					if AutoBreakerRoomDescendant.Name == "LiveBreakerPolePickup" and AutoBreakerRoomIsInRoom100(AutoBreakerRoomDescendant) then
 						if not table.find(AutoBreakerRoomPoles, AutoBreakerRoomDescendant) then
@@ -7504,34 +6552,27 @@ Toggles.AutoBreakerRoom:OnChanged(function(AutoBreakerRoomEnabled)
 						end
 					end
 				end
-
 				if #AutoBreakerRoomPoles == 0 then
 					break
 				end
-
 				for _, AutoBreakerRoomPole in ipairs(AutoBreakerRoomPoles) do
 					if not AutoBreakerRoomEnabled or not AutoBreakerRoomIsActuallyInRoom100() then
 						break
 					end
-
 					if AutoBreakerRoomIsInRoom100(AutoBreakerRoomPole) then
 						AutoBreakerRoomConstantTPAndActivate(AutoBreakerRoomPole, 2.8, 0.03)
 						task.wait(0.12)
 					end
 				end
-
 				task.wait(0.05)
 			end
-
 			if not AutoBreakerRoomEnabled or not AutoBreakerRoomIsActuallyInRoom100() then
 				continue
 			end
-
 			local AutoBreakerRoomIndustrialGate = AutoBreakerRoom100:FindFirstChild("IndustrialGate")
 			local AutoBreakerRoomBox = AutoBreakerRoomIndustrialGate and AutoBreakerRoomIndustrialGate:FindFirstChild("Box")
 			local AutoBreakerRoomLever = AutoBreakerRoomBox and AutoBreakerRoomBox:FindFirstChild("Lever")
 			local AutoBreakerRoomActivateEventPrompt = AutoBreakerRoomBox and AutoBreakerRoomBox:FindFirstChild("ActivateEventPrompt")
-
 			if AutoBreakerRoomActivateEventPrompt and AutoBreakerRoomLever then
 				local function AutoBreakerRoomGetLeverCFrame()
 					if AutoBreakerRoomLever:IsA("Model") then
@@ -7542,118 +6583,87 @@ Toggles.AutoBreakerRoom:OnChanged(function(AutoBreakerRoomEnabled)
 					local AutoBreakerRoomPart = AutoBreakerRoomLever:FindFirstChildWhichIsA("BasePart", true)
 					return AutoBreakerRoomPart and AutoBreakerRoomPart.CFrame
 				end
-
 				local AutoBreakerRoomInitialLeverCFrame = AutoBreakerRoomGetLeverCFrame()
 				local AutoBreakerRoomLeverEndTime = os.clock() + 10
-
 				while AutoBreakerRoomEnabled
 					and AutoBreakerRoomIsActuallyInRoom100()
 					and AutoBreakerRoomIsInRoom100(AutoBreakerRoomLever)
 					and os.clock() < AutoBreakerRoomLeverEndTime do
-
 					local AutoBreakerRoomCurrentLeverCFrame = AutoBreakerRoomGetLeverCFrame()
-
 					if AutoBreakerRoomCurrentLeverCFrame and AutoBreakerRoomInitialLeverCFrame
 						and AutoBreakerRoomCurrentLeverCFrame ~= AutoBreakerRoomInitialLeverCFrame then
 						break
 					end
-
 					local AutoBreakerRoomHRP = AutoBreakerRoomGetHRP()
 					local AutoBreakerRoomCF = AutoBreakerRoomGetObjectCFrame(AutoBreakerRoomBox)
-
 					if AutoBreakerRoomHRP and AutoBreakerRoomCF then
 						AutoBreakerRoomHRP.CFrame = AutoBreakerRoomCF
 					end
-
 					AutoBreakerRoomActivate(AutoBreakerRoomActivateEventPrompt)
 					task.wait(0.04)
 				end
 			end
-
 			if not AutoBreakerRoomEnabled or not AutoBreakerRoomIsActuallyInRoom100() then
 				continue
 			end
-
 			task.wait(AutoBreakerRoomWaitAfterLever)
-
 			if not AutoBreakerRoomEnabled or not AutoBreakerRoomIsActuallyInRoom100() then
 				continue
 			end
-
 			local AutoBreakerRoomElevatorBreakerEmpty = AutoBreakerRoom100:FindFirstChild("ElevatorBreakerEmpty")
 			if not AutoBreakerRoomElevatorBreakerEmpty then
 				continue
 			end
-
 			local AutoBreakerRoomBreakerPrompt = AutoBreakerRoomElevatorBreakerEmpty:FindFirstChild("Prompt")
 			if not AutoBreakerRoomBreakerPrompt then
 				continue
 			end
-
 			local AutoBreakerRoomBreakerOffset = CFrame.new(0, -1.8, 0)
-
 			while AutoBreakerRoomEnabled and AutoBreakerRoomIsActuallyInRoom100() do
 				if AutoBreakerRoomElevatorBreakerEmpty:FindFirstChild("BreakerSwitchInBox") then
 					break
 				end
-
 				local AutoBreakerRoomHRP = AutoBreakerRoomGetHRP()
 				local AutoBreakerRoomCF = AutoBreakerRoomGetObjectCFrame(AutoBreakerRoomElevatorBreakerEmpty)
-
 				if AutoBreakerRoomHRP and AutoBreakerRoomCF then
 					AutoBreakerRoomHRP.CFrame = AutoBreakerRoomCF * AutoBreakerRoomBreakerOffset
 				end
-
 				AutoBreakerRoomActivate(AutoBreakerRoomBreakerPrompt)
 				task.wait(0.04)
 			end
-
 			if not AutoBreakerRoomEnabled or not AutoBreakerRoomIsActuallyInRoom100() then
 				continue
 			end
-
 			task.wait(10)
-
 			AutoBreakerRoomConstantTPAndActivate(
 				AutoBreakerRoomElevatorBreakerEmpty,
 				AutoBreakerRoomBreakerSecondTime,
 				0.04,
 				AutoBreakerRoomBreakerOffset
 			)
-
 			task.wait(AutoBreakerRoomWaitBeforeWeb)
-
 			if not AutoBreakerRoomEnabled or not AutoBreakerRoomIsActuallyInRoom100() then
 				continue
 			end
-
 			local AutoBreakerRoomElevatorCar = AutoBreakerRoom100:FindFirstChild("ElevatorCar")
 			local AutoBreakerRoomWeb = AutoBreakerRoomElevatorCar and AutoBreakerRoomElevatorCar:FindFirstChild("Web", true)
-
 			if AutoBreakerRoomWeb then
 				local AutoBreakerRoomEndTime = os.clock() + AutoBreakerRoomWebDuration
-
 				while AutoBreakerRoomEnabled and AutoBreakerRoomIsActuallyInRoom100() and os.clock() < AutoBreakerRoomEndTime do
 					local AutoBreakerRoomHRP = AutoBreakerRoomGetHRP()
 					local AutoBreakerRoomCF = AutoBreakerRoomGetObjectCFrame(AutoBreakerRoomWeb)
-
 					if AutoBreakerRoomHRP and AutoBreakerRoomCF then
 						AutoBreakerRoomHRP.CFrame = AutoBreakerRoomCF
 					end
-
 					task.wait(0.04)
 				end
 			end
-
 			while AutoBreakerRoomEnabled and AutoBreakerRoomIsActuallyInRoom100() do
 				task.wait(0.5)
 			end
 		end
 	end)
 end)
-
-
-
 local AutoHotelConnection
 local AutoHotelLibraryConnection
 local AutoHotelLibraryRoomConnection
@@ -7661,7 +6671,6 @@ local AutoHotelSeekConnection
 local AutoHotelEntityPause = false
 local AutoHotelRoomProcessTime = 0.5
 local AutoHotelProcessedRooms = {}
-
 local AutoHotelEntityNames = {
 	["RushMoving"] = true,
 	["Scribbles"] = true,
@@ -7675,7 +6684,6 @@ local AutoHotelEntityNames = {
 	["BackdoorRush"] = true,
 	["CustomEntity"] = true,
 }
-
 local function AutoHotelIsEntityPresent()
 	if Toggles.AutoHotelIgnoreEntities and Toggles.AutoHotelIgnoreEntities.Value then
 		return false
@@ -7687,32 +6695,24 @@ local function AutoHotelIsEntityPresent()
 	end
 	return false
 end
-
 local function AutoHotelWaitForEntities(AutoHotelSeconds)
 	if Toggles.AutoHotelIgnoreEntities and Toggles.AutoHotelIgnoreEntities.Value then
 		return
 	end
-
 	task.wait(AutoHotelSeconds or 5)
-
 	while AutoHotelIsEntityPresent() do
 		task.wait(0.15)
 	end
 end
-
 local function AutoHotelGetNextClosedDoor()
 	if not Character then return nil, nil end
-
 	local AutoHotelGameData = game:GetService("ReplicatedStorage"):FindFirstChild("GameData")
 	if not AutoHotelGameData then return nil, nil end
-
 	local AutoHotelLatestRoom = AutoHotelGameData:FindFirstChild("LatestRoom")
 	if not AutoHotelLatestRoom then return nil, nil end
-
 	local AutoHotelStartRoom = AutoHotelLatestRoom.Value
 	local AutoHotelBestDoor, AutoHotelBestNumber = nil, math.huge
 	local AutoHotelCurrentRooms = workspace:FindFirstChild("CurrentRooms")
-
 	if AutoHotelCurrentRooms then
 		for _, AutoHotelRoom in ipairs(AutoHotelCurrentRooms:GetChildren()) do
 			local AutoHotelRoomNum = tonumber(AutoHotelRoom.Name)
@@ -7728,10 +6728,8 @@ local function AutoHotelGetNextClosedDoor()
 			end
 		end
 	end
-
 	return AutoHotelBestDoor, AutoHotelBestNumber
 end
-
 local function AutoHotelFindKeyObtain(AutoHotelRoom)
 	local AutoHotelFound = nil
 	local function AutoHotelScan(AutoHotelParent)
@@ -7748,43 +6746,34 @@ local function AutoHotelFindKeyObtain(AutoHotelRoom)
 	AutoHotelScan(AutoHotelRoom)
 	return AutoHotelFound
 end
-
 local function AutoHotelHandleKey(AutoHotelRoomNum)
 	local AutoHotelCurrentRooms = workspace:FindFirstChild("CurrentRooms")
 	if not AutoHotelCurrentRooms then return false end
-
 	local AutoHotelRoom = AutoHotelCurrentRooms:FindFirstChild(tostring(AutoHotelRoomNum))
 	if not AutoHotelRoom then return false end
-
 	local AutoHotelDoor = AutoHotelRoom:FindFirstChild("Door")
 	if not AutoHotelDoor or not AutoHotelDoor:FindFirstChild("Lock") then
 		return false
 	end
-
 	local AutoHotelKeyObtain = AutoHotelFindKeyObtain(AutoHotelRoom)
 	if not AutoHotelKeyObtain then return false end
-
 	local AutoHotelStart = tick()
 	while tick() - AutoHotelStart < 12 do
 		if LocalPlayer.Backpack:FindFirstChild("Key") or (Character and Character:FindFirstChild("Key")) then
 			return true
 		end
-
 		if Character then
 			Character:PivotTo(AutoHotelKeyObtain:GetPivot())
 		end
-
 		for _, AutoHotelDesc in ipairs(AutoHotelKeyObtain:GetDescendants()) do
 			if AutoHotelDesc:IsA("ProximityPrompt") then
 				fireproximityprompt(AutoHotelDesc)
 			end
 		end
-
 		task.wait(0.12)
 	end
 	return false
 end
-
 local function AutoHotelProcessRoom(AutoHotelRoomNum)
 	if AutoHotelProcessedRooms[AutoHotelRoomNum] then
 		return
@@ -7792,34 +6781,27 @@ local function AutoHotelProcessRoom(AutoHotelRoomNum)
 	task.wait(AutoHotelRoomProcessTime)
 	AutoHotelProcessedRooms[AutoHotelRoomNum] = true
 end
-
 local function AutoHotelRunLibrary()
 	local AutoHotelCurrentRooms = workspace:WaitForChild("CurrentRooms")
 	local AutoHotelRoom50 = AutoHotelCurrentRooms:WaitForChild("50")
 	local AutoHotelLiveHintBooks = {}
 	local AutoHotelHintPaperObtained = false
-
 	local function AutoHotelIsInRoom50(AutoHotelObj)
 		return AutoHotelObj and AutoHotelObj:IsDescendantOf(AutoHotelRoom50)
 	end
-
 	local function AutoHotelIsActuallyInRoom50()
 		return tonumber(LocalPlayer:GetAttribute("CurrentRoom")) == 50
 	end
-
 	while Toggles.AutoHotel.Value and not AutoHotelIsActuallyInRoom50() do
 		task.wait(0.1)
 	end
 	if not Toggles.AutoHotel.Value then return end
-
 	AutoHotelWaitForEntities(5)
-
 	local function AutoHotelHasHintPaper()
 		local AutoHotelChar = LocalPlayer.Character
 		if not AutoHotelChar then return false end
 		return LocalPlayer.Backpack:FindFirstChild("LibraryHintPaper", true) or AutoHotelChar:FindFirstChild("LibraryHintPaper", true)
 	end
-
 	local function AutoHotelGetCFrame(AutoHotelObj)
 		if not AutoHotelIsActuallyInRoom50() or not AutoHotelIsInRoom50(AutoHotelObj) then return nil end
 		if AutoHotelObj:IsA("Model") then return AutoHotelObj:GetPivot() end
@@ -7827,7 +6809,6 @@ local function AutoHotelRunLibrary()
 		local AutoHotelPart = AutoHotelObj:FindFirstChildWhichIsA("BasePart", true)
 		return AutoHotelPart and AutoHotelPart.CFrame
 	end
-
 	local function AutoHotelCollectBooks()
 		for _, AutoHotelDesc in ipairs(AutoHotelRoom50:GetDescendants()) do
 			if AutoHotelDesc.Name == "LiveHintBook" and AutoHotelIsInRoom50(AutoHotelDesc) and not table.find(AutoHotelLiveHintBooks, AutoHotelDesc) then
@@ -7835,9 +6816,7 @@ local function AutoHotelRunLibrary()
 			end
 		end
 	end
-
 	AutoHotelCollectBooks()
-
 	AutoHotelLibraryRoomConnection = AutoHotelRoom50.DescendantAdded:Connect(function(AutoHotelAdded)
 		if Toggles.AutoHotel.Value and AutoHotelIsActuallyInRoom50() and AutoHotelIsInRoom50(AutoHotelAdded) then
 			if AutoHotelAdded.Name == "LiveHintBook" and not table.find(AutoHotelLiveHintBooks, AutoHotelAdded) then
@@ -7845,44 +6824,37 @@ local function AutoHotelRunLibrary()
 			end
 		end
 	end)
-
 	while Toggles.AutoHotel.Value and AutoHotelIsActuallyInRoom50() and #AutoHotelLiveHintBooks < 3 do
 		AutoHotelCollectBooks()
 		if #AutoHotelLiveHintBooks >= 3 then break end
 		task.wait(0.1)
 	end
-
 	while Toggles.AutoHotel.Value and AutoHotelIsActuallyInRoom50() and not AutoHotelHintPaperObtained do
 		if AutoHotelHasHintPaper() then
 			AutoHotelHintPaperObtained = true
 			break
 		end
-
 		for AutoHotelIndex = #AutoHotelLiveHintBooks, 1, -1 do
 			local AutoHotelBook = AutoHotelLiveHintBooks[AutoHotelIndex]
 			if not AutoHotelIsInRoom50(AutoHotelBook) then
 				table.remove(AutoHotelLiveHintBooks, AutoHotelIndex)
 				continue
 			end
-
 			while Toggles.AutoHotel.Value and AutoHotelIsActuallyInRoom50() and not AutoHotelHintPaperObtained and AutoHotelBook.Parent and AutoHotelIsInRoom50(AutoHotelBook) do
 				if AutoHotelHasHintPaper() then
 					AutoHotelHintPaperObtained = true
 					break
 				end
-
 				local AutoHotelChar = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
 				local AutoHotelHRP = AutoHotelChar:FindFirstChild("HumanoidRootPart")
 				if not AutoHotelHRP then
 					task.wait()
 					continue
 				end
-
 				local AutoHotelCF = AutoHotelGetCFrame(AutoHotelBook)
 				if AutoHotelCF then
 					AutoHotelHRP.CFrame = AutoHotelCF
 				end
-
 				for _, AutoHotelPrompt in ipairs(AutoHotelBook:GetDescendants()) do
 					if AutoHotelPrompt:IsA("ProximityPrompt") then
 						fireproximityprompt(AutoHotelPrompt)
@@ -7892,12 +6864,10 @@ local function AutoHotelRunLibrary()
 			end
 			if AutoHotelHintPaperObtained then break end
 		end
-
 		if AutoHotelHasHintPaper() then
 			AutoHotelHintPaperObtained = true
 			break
 		end
-
 		local AutoHotelPaper = AutoHotelRoom50:FindFirstChild("LibraryHintPaper", true)
 		if AutoHotelPaper and AutoHotelIsInRoom50(AutoHotelPaper) then
 			while Toggles.AutoHotel.Value and AutoHotelIsActuallyInRoom50() and not AutoHotelHintPaperObtained and AutoHotelPaper.Parent do
@@ -7905,7 +6875,6 @@ local function AutoHotelRunLibrary()
 					AutoHotelHintPaperObtained = true
 					break
 				end
-
 				local AutoHotelChar = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
 				local AutoHotelHRP = AutoHotelChar:FindFirstChild("HumanoidRootPart")
 				if AutoHotelHRP then
@@ -7914,7 +6883,6 @@ local function AutoHotelRunLibrary()
 						AutoHotelHRP.CFrame = AutoHotelCF * CFrame.new(0, 5, 0)
 					end
 				end
-
 				for _, AutoHotelPrompt in ipairs(AutoHotelPaper:GetDescendants()) do
 					if AutoHotelPrompt:IsA("ProximityPrompt") then
 						fireproximityprompt(AutoHotelPrompt)
@@ -7926,45 +6894,36 @@ local function AutoHotelRunLibrary()
 		task.wait(0.1)
 	end
 end
-
 local function AutoHotelHandleSeek()
 	local AutoHotelLastTriggerRoom = nil
-
 	while Toggles.AutoHotel.Value do
 		local AutoHotelCurrentRooms = workspace:FindFirstChild("CurrentRooms")
 		if not AutoHotelCurrentRooms then
 			task.wait(0.2)
 			continue
 		end
-
 		local TriggerRoomNum = nil
-
 		for _, Room in ipairs(AutoHotelCurrentRooms:GetChildren()) do
 			local Num = tonumber(Room.Name)
 			if Num and Num ~= AutoHotelLastTriggerRoom then
 				local Trigger = Room:FindFirstChild("TriggerEventCollision")
 					or Room:FindFirstChild("TriggerEventCollision", true)
-
 				if Trigger then
 					TriggerRoomNum = Num
 					break
 				end
 			end
 		end
-
 		if not TriggerRoomNum then
 			task.wait(0.15)
 			continue
 		end
-
 		AutoHotelLastTriggerRoom = TriggerRoomNum
-
 		AutoHotelEntityPause = true
 		AutoHotelWaitForEntities(10)
 		AutoHotelEntityPause = false
 	end
 end
-
 Toggles.AutoHotel:OnChanged(function(AutoHotelEnabled)
 	if AutoHotelConnection then
 		task.cancel(AutoHotelConnection)
@@ -7982,19 +6941,15 @@ Toggles.AutoHotel:OnChanged(function(AutoHotelEnabled)
 		task.cancel(AutoHotelSeekConnection)
 		AutoHotelSeekConnection = nil
 	end
-
 	AutoHotelEntityPause = false
 	table.clear(AutoHotelProcessedRooms)
-
 	if not AutoHotelEnabled then return end
-
 	if Options.AutoHotelRoomProcess then
 		AutoHotelRoomProcessTime = Options.AutoHotelRoomProcess.Value
 		Options.AutoHotelRoomProcess:OnChanged(function(Value)
 			AutoHotelRoomProcessTime = Value
 		end)
 	end
-
 	local AutoHotelCurrentRooms = workspace:FindFirstChild("CurrentRooms")
 	if AutoHotelCurrentRooms then
 		AutoHotelCurrentRooms.ChildAdded:Connect(function(AutoHotelChild)
@@ -8004,9 +6959,7 @@ Toggles.AutoHotel:OnChanged(function(AutoHotelEnabled)
 			end
 		end)
 	end
-
 	AutoHotelSeekConnection = task.spawn(AutoHotelHandleSeek)
-
 	task.spawn(function()
 		while Toggles.AutoHotel.Value do
 			if AutoHotelIsEntityPresent() then
@@ -8019,16 +6972,13 @@ Toggles.AutoHotel:OnChanged(function(AutoHotelEnabled)
 			task.wait(0.2)
 		end
 	end)
-
 	AutoHotelConnection = task.spawn(function()
 		while Toggles.AutoHotel.Value do
 			if AutoHotelEntityPause then
 				task.wait(0.1)
 				continue
 			end
-
 			local AutoHotelDoor, AutoHotelRoomNum = AutoHotelGetNextClosedDoor()
-
 			if AutoHotelDoor and AutoHotelRoomNum and Character then
 				if AutoHotelRoomNum == 50 then
 					if not AutoHotelLibraryConnection then
@@ -8050,8 +7000,6 @@ Toggles.AutoHotel:OnChanged(function(AutoHotelEnabled)
 		end
 	end)
 end)
-
-
 Groupboxes.Debug = Tabs.General:AddRightGroupbox("调试")
 Groupboxes.Debug:AddButton({
 	Text = "梯子卡死修复",
@@ -8080,7 +7028,6 @@ Groupboxes.Debug:AddButton({
 	Func = function()
 		if not Character then return end
 		local Pivot = Character:GetPivot()
-		-- Too lazy to loop this
 		Character:PivotTo(Pivot + Vector3.new(0, -120 - Pivot.Position.Y, 0))
 		Character:PivotTo(Pivot + Vector3.new(0, -120 - Pivot.Position.Y, 0))
 		Character:PivotTo(Pivot + Vector3.new(0, -120 - Pivot.Position.Y, 0))
@@ -8123,27 +7070,21 @@ Groupboxes.Debug:AddButton({
 	end
 })
 local TpNextDoorConnection
-
 local function getNextClosedDoor()
 	if not Character then return nil end
-
 	local GameData = game:GetService("ReplicatedStorage"):FindFirstChild("GameData")
 	if not GameData then return nil end
-
 	local LatestRoom = GameData:FindFirstChild("LatestRoom")
 	if not LatestRoom then return nil end
-
 	local startRoom = LatestRoom.Value
 	local bestDoor = nil
 	local bestNumber = math.huge
-
 	for _, obj in ipairs(workspace:GetDescendants()) do
 		if obj.Name == "Door" and obj:IsA("Model") then
 			local openAttr = obj:GetAttribute("Open")
 			if openAttr == false or openAttr == nil then
 				local roomModel = obj.Parent
 				local roomNum = tonumber(roomModel and roomModel.Name)
-
 				if roomNum and roomNum >= startRoom and roomNum < bestNumber then
 					bestNumber = roomNum
 					bestDoor = obj
@@ -8151,10 +7092,8 @@ local function getNextClosedDoor()
 			end
 		end
 	end
-
 	return bestDoor
 end
-
 Groupboxes.Debug:AddButton({
 	Text = "传送到下一扇门",
 	Tooltip = "传送到下一个未打开的门",
@@ -8165,23 +7104,19 @@ Groupboxes.Debug:AddButton({
 		end
 	end
 })
-
 Toggles.TpNextDoor = Groupboxes.Debug:AddToggle("TpNextDoor", {
 	Text = "自动传送到下一扇门",
 	Tooltip = "持续传送到下一个未打开的门",
 	Default = false
 })
-
 Toggles.TpNextDoor:OnChanged(function(TpNextDoorEnabled)
 	if TpNextDoorConnection then
 		task.cancel(TpNextDoorConnection)
 		TpNextDoorConnection = nil
 	end
-
 	if not TpNextDoorEnabled then
 		return
 	end
-
 	TpNextDoorConnection = task.spawn(function()
 		while Toggles.TpNextDoor.Value do
 			local door = getNextClosedDoor()
@@ -8193,10 +7128,7 @@ Toggles.TpNextDoor:OnChanged(function(TpNextDoorEnabled)
 		TpNextDoorConnection = nil
 	end)
 end)
-
-
 Groupboxes.Exploits_Bypass = Tabs.Exploits:AddLeftGroupbox("绕过 / 实体")
-
 Groupboxes.Exploits_Bypass:AddToggle("BypassGiggle",         { Text = "绕过 Giggle",           Default = false, Tooltip = "免受 Giggle 攻击" })
 Groupboxes.Exploits_Bypass:AddToggle("BypassDupe",           { Text = "绕过 Dupe",             Default = false, Tooltip = "防止打开 Dupe 的假门" })
 Groupboxes.Exploits_Bypass:AddToggle("BypassEyes",           { Text = "绕过 Eyes",             Default = false, Tooltip = "免受 Eyes 伤害" })
@@ -8209,8 +7141,6 @@ Groupboxes.Exploits_Bypass:AddToggle("BypassSeekingWall",    { Text = "绕过 Sc
 Groupboxes.Exploits_Bypass:AddToggle("BypassSnare",          { Text = "绕过 Snare",            Default = false, Tooltip = "防止 Snare 困住你" })
 Groupboxes.Exploits_Bypass:AddToggle("BypassBanana",         { Text = "绕过 香蕉皮",           Default = false, Tooltip = "防止香蕉皮滑倒（有时不生效）" })
 Groupboxes.Exploits_Bypass:AddToggle("BypassJeff",           { Text = "绕过 Jeff",             Default = false, Tooltip = "防止 Jeff the Killer 刺你（有时不生效）" })
-
-
 Toggles.BypassGiggle:OnChanged(function(Value)
 	for _, Object in Objects.Entities do
 		if Object.Name == "GiggleCeiling" then
@@ -8319,15 +7249,6 @@ Toggles.BypassJeff:OnChanged(function(Value)
 		end
 	end
 end)
-
-
-
-
-
-
-
--- Archives
-
 Groupboxes.Archives_Misc = Tabs.Archives:AddRightGroupbox("漏洞 / 绕过")
 Groupboxes.Archives_Misc:AddToggle("AntiRansom", { Text = "防 Ransom", Default = false, Tooltip = "阻止 Ransom 攻击你" })
 Groupboxes.Archives_Misc:AddToggle("AntiClosetTrash", { Text = "防 Closet Trash", Default = false, Tooltip = "阻止衣柜垃圾刷新" })
@@ -8337,9 +7258,7 @@ Groupboxes.Archives_Misc:AddToggle("BypassDronesStampede", { Text = "停止时�
 Groupboxes.Archives_Misc:AddToggle("HonchoCorrectBoxESP", { Text = "正确的箱子ESP / 自动交互", Default = false, Tooltip = "在 Honcho 流程中ESP正确的档案馆箱子并自动投递" })
 Toggles.HonchoCorrectBoxESP:AddColorPicker("HonchoBoxESPColor", { Text = "正确箱子ESP", Default = Color3.fromRGB(0, 255, 0), Transparency = 0 })
 Groupboxes.Archives_Misc:AddDivider()
-
 local ArchivesESP_PlaceGate = 6839171747
-
 Groupboxes.Archives_Misc:AddToggle("VendingMachineESPToggle", {
 	Text = "贩卖机 ESP", Default = false,
 	Tooltip = "高亮档案馆内的贩卖机"
@@ -8424,7 +7343,6 @@ local function ApplyArchivesESP_Terminal()
 		end
 	end
 end
-
 Toggles.VendingMachineESPToggle:OnChanged(ApplyArchivesESP_VendingMachine)
 Options.VendingMachineESPColor:OnChanged(function(Value)
 	for _, Object in Objects.VendingMachines do Abysall.ESPLibrary:UpdateObjectColor(Object, Value) end
@@ -8449,8 +7367,6 @@ Toggles.TerminalESPToggle:OnChanged(ApplyArchivesESP_Terminal)
 Options.TerminalESPColor:OnChanged(function(Value)
 	for _, Object in Objects.Terminals do Abysall.ESPLibrary:UpdateObjectColor(Object, Value) end
 end)
-
-
 TimeShowerLabel = Instance.new("TextLabel")
 TimeShowerLabel.Name = "TimeShower"
 TimeShowerLabel.AnchorPoint = Vector2.new(0, 1)
@@ -8466,9 +7382,6 @@ TimeShowerLabel.TextXAlignment = Enum.TextXAlignment.Left
 TimeShowerLabel.Text = "Time: --:--"
 TimeShowerLabel.Visible = false
 TimeShowerLabel.Parent = Container
-
-
-
 local function GetArchivesClockLabel(Room)
 	local Assets = Room and Room:FindFirstChild("Assets", true)
 	local Clock = Assets and Assets:FindFirstChild("ArchivesClock", true)
@@ -8476,7 +7389,6 @@ local function GetArchivesClockLabel(Room)
 	local TextLabel = Time and Time:FindFirstChild("TextLabel")
 	return (TextLabel and TextLabel:IsA("TextLabel")) and TextLabel or nil
 end
-
 local function ResolveClockLabel()
 	if TimeShowerSourceLabel and TimeShowerSourceLabel.Parent and TimeShowerSourceLabel:IsDescendantOf(game) then
 		return TimeShowerSourceLabel
@@ -8500,7 +7412,6 @@ local function ResolveClockLabel()
 	end
 	return nil
 end
-
 local function ResolveClockRemote()
 	local label = ResolveClockLabel()
 	if not label then return nil end
@@ -8509,7 +7420,6 @@ local function ResolveClockRemote()
 	local remote = clock:FindFirstChild("LookedAtRemote", true)
 	return (remote and remote:IsA("RemoteEvent")) and remote or nil
 end
-
 task.spawn(function()
 	local lastCheckedRoomCount = 0
 	while game:IsLoaded() do
@@ -8529,7 +7439,6 @@ task.spawn(function()
 		task.wait(0.5)
 	end
 end)
-
 local function StopTimeShower()
 	TimeShowerToken += 1
 	if TimeShowerConnection then
@@ -8541,7 +7450,6 @@ local function StopTimeShower()
 		TimeShowerLabel.Text = "Time: --:--"
 	end
 end
-
 Toggles.TimeShower:OnChanged(function(Value)
 	StopTimeShower()
 	if not Value then return end
@@ -8553,7 +7461,6 @@ Toggles.TimeShower:OnChanged(function(Value)
 		TimeShowerLabel.Text = TextLabel and ("时间: " .. TextLabel.Text) or "时间: --:--"
 	end)
 end)
-
 Toggles.BypassDronesStampede:OnChanged(function(enabled)
 	if BypassDronesStampedeConnection then
 		task.cancel(BypassDronesStampedeConnection)
@@ -8572,7 +7479,6 @@ Toggles.BypassDronesStampede:OnChanged(function(enabled)
 		end
 	end)
 end)
-
 local function ClearHonchoESP()
 	if HonchoCorrectBoxConnection then
 		HonchoCorrectBoxConnection:Disconnect()
@@ -8591,18 +7497,14 @@ local function ClearHonchoESP()
 	table.clear(HonchoProcessedRooms)
 	table.clear(HonchoDepositCache)
 end
-
 Toggles.HonchoCorrectBoxESP:OnChanged(function(Value)
 	ClearHonchoESP()
 	if not Value then return end
-	-- DontGroup
 	local CurrentRooms = workspace:FindFirstChild("CurrentRooms")
 	if not CurrentRooms then return end
-
 	local function GetESPColor()
 		return (Options.HonchoBoxESPColor and Options.HonchoBoxESPColor.Value) or Color3.fromRGB(0, 255, 0)
 	end
-
 	local function AddHonchoESP(Object, Text)
 		Functions.AddESP({ Object = Object, Text = Text, Color = GetESPColor() }, true)
 		HonchoESPObjects[#HonchoESPObjects + 1] = Object
@@ -8612,7 +7514,6 @@ Toggles.HonchoCorrectBoxESP:OnChanged(function(Value)
 			if pos then table.remove(HonchoESPObjects, pos) end
 		end)
 	end
-
 	local function ProcessHonchoRoom(Room)
 		if not tonumber(Room.Name) or not Room.Parent or HonchoProcessedRooms[Room] then return end
 		HonchoProcessedRooms[Room] = true
@@ -8662,15 +7563,12 @@ Toggles.HonchoCorrectBoxESP:OnChanged(function(Value)
 			end
 		end
 	end
-
 	for _, Room in ipairs(CurrentRooms:GetChildren()) do
 		task.spawn(ProcessHonchoRoom, Room)
 	end
-
 	HonchoCorrectBoxConnection = CurrentRooms.ChildAdded:Connect(function(Room)
 		task.spawn(ProcessHonchoRoom, Room)
 	end)
-
 	local lastCheck = 0
 	HonchoAutoDepositConnection = game:GetService("RunService").Heartbeat:Connect(function()
 		if not Toggles.HonchoCorrectBoxESP.Value then return end
@@ -8716,16 +7614,12 @@ Toggles.HonchoCorrectBoxESP:OnChanged(function(Value)
 		end
 	end)
 end)
-
-
 Groupboxes.Archives_Bypasses = Tabs.Archives:AddLeftGroupbox("绕过")
 Groupboxes.Archives_Bypasses:AddToggle("BypassWater", { Text = "绕过 带电水", Default = false, Tooltip = "免受电水伤害" })
 Groupboxes.Archives_Bypasses:AddToggle("BypassAlma", { Text = "绕过 Alma", Default = false, Tooltip = "阻止 Alma 刷新" })
 Groupboxes.Archives_Bypasses:AddToggle("BypassDrones", { Text = "绕过 Drones", Default = false, Tooltip = "阻止 Drones 攻击你" })
 Groupboxes.Archives_Bypasses:AddToggle("AntiScribbles", { Text = "绕过 Scribbles", Default = false, Tooltip = "阻止 Scribbles 攻击你" })
-
 Groupboxes.Archives_Experimental = Tabs.Archives:AddLeftGroupbox("插件")
-
 Toggles.AntiClosetTrash:OnChanged(function(Value)
 	if AntiClosetTrash_Connection then
 		AntiClosetTrash_Connection:Disconnect()
@@ -8740,7 +7634,6 @@ Toggles.AntiClosetTrash:OnChanged(function(Value)
 		end
 	end)
 end)
-
 Toggles.AntiRansom:OnChanged(function(Value)
 	if AntiRansom_Connection then
 		AntiRansom_Connection:Disconnect()
@@ -8754,7 +7647,6 @@ Toggles.AntiRansom:OnChanged(function(Value)
 		end
 	end)
 end)
-
 Toggles.ForgetMeNotSolver:OnChanged(function(Value)
 	if ForgetMeNotConnection then
 		ForgetMeNotConnection:Disconnect()
@@ -8763,74 +7655,58 @@ Toggles.ForgetMeNotSolver:OnChanged(function(Value)
 	table.clear(ForgetMeNotProcessing)
 	table.clear(ForgetMeNotNotified)
 	ForgetMeNotToken += 1
-
 	if not Value then
 		return
 	end
-
 	local Token = ForgetMeNotToken
-
 	local function VineDoorStillPresent()
 		local LiveRooms = workspace:FindFirstChild("CurrentRooms")
 		if not LiveRooms then
 			return false
 		end
-
 		for _, Room in ipairs(LiveRooms:GetChildren()) do
 			if tonumber(Room.Name) and Room:FindFirstChild("ForgetMeNotVineDoors", true) then
 				return true
 			end
 		end
-
 		return false
 	end
-
 	local function StartVineDoorChain()
 		if ForgetMeNotProcessing.Chain then
 			return
 		end
 		ForgetMeNotProcessing.Chain = true
-
 		task.spawn(function()
 			while Toggles.ForgetMeNotSolver.Value and Token == ForgetMeNotToken do
 				local Door, DoorNum = Functions.FindNextClosedDoor(tonumber(LatestRoom.Value) or 0)
-
 				if not Door then
 					break
 				end
-
 				local Opened = Functions.OpenDoorAndWait(Door, 12)
-
 				if not VineDoorStillPresent() then
 					break
 				end
-
 				if not Opened then
 					task.wait(0.5)
 				end
 			end
-
 			ForgetMeNotProcessing.Chain = nil
 		end)
 	end
-
 	local function HookOpenedSignal(Object)
 		if ForgetMeNotNotified[Object] then
 			return
 		end
 		ForgetMeNotNotified[Object] = true
-
 		local Conn
 		Conn = Object:GetAttributeChangedSignal("Opened"):Connect(function()
 			if Object:GetAttribute("Opened") ~= true then
 				return
 			end
-
 			if Toggles.ForgetMeNotSolver.Value and Token == ForgetMeNotToken then
 				StartVineDoorChain()
 			end
 		end)
-
 		table.insert(Connections, Conn)
 		Object.Destroying:Once(function()
 			if Conn then
@@ -8838,14 +7714,11 @@ Toggles.ForgetMeNotSolver:OnChanged(function(Value)
 			end
 		end)
 	end
-
 	local function ProcessVineModel(VineModel)
 		if not VineModel or ForgetMeNotNotified[VineModel] then
 			return
 		end
-
 		HookOpenedSignal(VineModel)
-
 		for _, Desc in ipairs(VineModel:GetDescendants()) do
 			if (Desc:IsA("Model") or Desc:IsA("BasePart"))
 				and (Desc.Name == "Door" or Desc:GetAttribute("Opened") ~= nil)
@@ -8853,24 +7726,20 @@ Toggles.ForgetMeNotSolver:OnChanged(function(Value)
 				HookOpenedSignal(Desc)
 			end
 		end
-
 		VineModel.DescendantAdded:Connect(function(NewDesc)
 			if not Toggles.ForgetMeNotSolver.Value or Token ~= ForgetMeNotToken then
 				return
 			end
-
 			if NewDesc.Name == "Door" or NewDesc:GetAttribute("Opened") ~= nil then
 				HookOpenedSignal(NewDesc)
 			end
 		end)
 	end
-
 	local function ScanExistingVineDoors()
 		local LiveRooms = workspace:FindFirstChild("CurrentRooms")
 		if not LiveRooms then
 			return
 		end
-
 		for _, Room in ipairs(LiveRooms:GetChildren()) do
 			if tonumber(Room.Name) then
 				local Vine = Room:FindFirstChild("ForgetMeNotVineDoors", true)
@@ -8880,9 +7749,7 @@ Toggles.ForgetMeNotSolver:OnChanged(function(Value)
 			end
 		end
 	end
-
 	ScanExistingVineDoors()
-
 	local LiveRoomsOnStart = workspace:FindFirstChild("CurrentRooms")
 	if LiveRoomsOnStart then
 		ForgetMeNotConnection = LiveRoomsOnStart.DescendantAdded:Connect(function(Added)
@@ -8893,15 +7760,12 @@ Toggles.ForgetMeNotSolver:OnChanged(function(Value)
 		end)
 	end
 end)
-
 Toggles.BypassWater:OnChanged(function(Value)
 	Functions.Notify({ Title = "注意：位置欺骗会使此功能失效！" })
-
 	if WaterBypassConnection then
 		WaterBypassConnection:Disconnect()
 		WaterBypassConnection = nil
 	end
-
 	if not Value then
 		for _, WaterBypassPart in pairs(WaterParts) do
 			if WaterBypassPart then
@@ -8911,17 +7775,12 @@ Toggles.BypassWater:OnChanged(function(Value)
 		table.clear(WaterParts)
 		return
 	end
-	-- DontGroup
 	local CurrentRooms = workspace.CurrentRooms
-
 	local function ProcessWaterBypassRoom(WaterBypassRoom)
 		if not tonumber(WaterBypassRoom.Name) then return end
-
 		task.wait(3)
-
 		local WaterBypassWater = WaterBypassRoom:FindFirstChild("Water")
 		if not WaterBypassWater or WaterParts[WaterBypassWater] then return end
-
 		local WaterBypassPart = Instance.new("Part")
 		WaterBypassPart.Name = "WaterBypass"
 		WaterBypassPart.Anchored = true
@@ -8931,7 +7790,6 @@ Toggles.BypassWater:OnChanged(function(Value)
 		WaterBypassPart.Transparency = 0.25
 		WaterBypassPart.Color = Color3.fromRGB(0, 150, 255)
 		WaterBypassPart.Material = Enum.Material.ForceField
-
 		local WaterBypassSize, WaterBypassCFrame
 		if WaterBypassWater:IsA("BasePart") then
 			WaterBypassSize = WaterBypassWater.Size
@@ -8942,20 +7800,16 @@ Toggles.BypassWater:OnChanged(function(Value)
 			WaterBypassSize = Vector3.new(10, 1.5, 10)
 			WaterBypassCFrame = WaterBypassWater:GetPivot()
 		end
-
 		WaterBypassPart.Size = WaterBypassSize + Vector3.new(0, 0.5, 0)
 		WaterBypassPart.CFrame = WaterBypassCFrame * CFrame.new(0, 0.25, 0)
-
 		if WaterBypassPart.Size.Y > 3 then
 			WaterBypassPart:Destroy()
 			Functions.Notify({ Title = "已移除防带电水模型：防止卡死" })
 			return
 		end
-
 		WaterBypassPart.Parent = WaterBypassRoom
 		WaterParts[WaterBypassWater] = WaterBypassPart
 	end
-
 	local WaterBypassLatestRoomNumber = tonumber(LatestRoom.Value) or 0
 	for WaterBypassRoomNumber = math.max(0, WaterBypassLatestRoomNumber - 4), WaterBypassLatestRoomNumber do
 		local WaterBypassRoom = CurrentRooms:FindFirstChild(tostring(WaterBypassRoomNumber))
@@ -8963,12 +7817,10 @@ Toggles.BypassWater:OnChanged(function(Value)
 			task.spawn(ProcessWaterBypassRoom, WaterBypassRoom)
 		end
 	end
-
 	WaterBypassConnection = CurrentRooms.ChildAdded:Connect(function(WaterBypassRoom)
 		task.spawn(ProcessWaterBypassRoom, WaterBypassRoom)
 	end)
 end)
-
 Toggles.BypassAlma:OnChanged(function(Value)
 	if AlmaConnection then
 		AlmaConnection:Disconnect()
@@ -8983,7 +7835,6 @@ Toggles.BypassAlma:OnChanged(function(Value)
 		end)
 	end
 end)
-
 Toggles.AntiScribbles:OnChanged(function(Value)
 	if AntiScribbles_Connection then
 		AntiScribbles_Connection:Disconnect()
@@ -8997,7 +7848,6 @@ Toggles.AntiScribbles:OnChanged(function(Value)
 		end
 	end)
 end)
-
 Toggles.BypassDrones:OnChanged(function(Value)
 	local RS = game:GetService("ReplicatedStorage")
 	local function ProcessDrones(drones)
@@ -9028,18 +7878,11 @@ Toggles.BypassDrones:OnChanged(function(Value)
 		end
 	end
 end)
-
 Groupboxes.Stairwell_Misc = Tabs.Stairwell:AddLeftGroupbox("功能 / 绕过 / 杂项")
-
-
-
 Groupboxes.Stairwell_Misc:AddDivider()
 Groupboxes.Stairwell_Misc:AddToggle("BypassNoise", { Text = "Noise TV破坏", Default = false, Tooltip = "在 Noise 拿电视时将其破坏" })
 Groupboxes.Stairwell_Misc:AddToggle("AntiNoise", { Text = ".绕过 Noise", Default = false, Tooltip = "移动时不发出声音（对游戏隐藏你的移动）" })
-
-
 Groupboxes.Stairwell_Misc:AddToggle("DroppedItemValue", { Text = "物品数量", Default = false, Tooltip = "显示掉落物数量" })
-
 Groupboxes.Stairwell_Misc:AddToggle("KillAllWithCart", {
 	Text = "击杀所有人（需要 ≥1 辆购物车）",
 	Default = false,
@@ -9054,36 +7897,28 @@ Groupboxes.Stairwell_Misc:AddToggle("CreakAggressionMeter", {
     Default = false,
     Tooltip = "在 Creak 头顶显示攻击欲望"
 })
-
 local CreakAggressionMetersTable = {}
 local CreakAggressionCamera = Workspace.CurrentCamera
 local CreakAggressionChildAddedConnection = nil
-
 local function CleanupCreakAggressionMeter(CreakModel)
     local CreakMeterData = CreakAggressionMetersTable[CreakModel]
     if not CreakMeterData then return end
-
     CreakAggressionMetersTable[CreakModel] = nil
-
     if CreakMeterData.RenderConnection then
         CreakMeterData.RenderConnection:Disconnect()
     end
     if CreakMeterData.DestroyConnection then
         CreakMeterData.DestroyConnection:Disconnect()
     end
-
     for _, CreakDrawingObject in ipairs(CreakMeterData.Drawings) do
         pcall(function() CreakDrawingObject:Remove() end)
     end
 end
-
 local function GetCreakAggressionValue(CreakModel)
     local CreakAnimator = CreakModel:FindFirstChildOfClass("Animator")
         or (CreakModel:FindFirstChild("AnimationController") and CreakModel.AnimationController:FindFirstChildOfClass("Animator"))
         or CreakModel:FindFirstChildOfClass("AnimationController")
-
     if not CreakAnimator then return nil end
-
     for _, CreakAnimationTrack in ipairs(CreakAnimator:GetPlayingAnimationTracks()) do
         if CreakAnimationTrack.Name == "CreakGraph" or (CreakAnimationTrack.Animation and CreakAnimationTrack.Animation.Name == "CreakGraph") then
             local CreakSuccess, CreakAggressionValue = pcall(CreakAnimationTrack.GetParameter, CreakAnimationTrack, "Aggression")
@@ -9094,16 +7929,13 @@ local function GetCreakAggressionValue(CreakModel)
     end
     return nil
 end
-
 local function CreateCreakAggressionDrawings()
     local CreakDrawingList = {}
-
     local function CreateCreakDrawing(CreakDrawingType)
         local CreakNewDrawing = Drawing.new(CreakDrawingType)
         table.insert(CreakDrawingList, CreakNewDrawing)
         return CreakNewDrawing
     end
-
     local CreakTitleText = CreateCreakDrawing("Text")
     CreakTitleText.Text = "攻击欲望 --%"
     CreakTitleText.Size = 16
@@ -9112,19 +7944,16 @@ local function CreateCreakAggressionDrawings()
     CreakTitleText.Center = true
     CreakTitleText.Outline = true
     CreakTitleText.Visible = false
-
     local CreakBarBackground = CreateCreakDrawing("Square")
     CreakBarBackground.Size = Vector2.new(112, 6)
     CreakBarBackground.Filled = true
     CreakBarBackground.Color = Color3.fromRGB(58, 58, 64)
     CreakBarBackground.Transparency = 0.15
     CreakBarBackground.Visible = false
-
     local CreakBarFill = CreateCreakDrawing("Square")
     CreakBarFill.Size = Vector2.new(0, 6)
     CreakBarFill.Filled = true
     CreakBarFill.Visible = false
-
     return {
         Drawings = CreakDrawingList,
         TitleText = CreakTitleText,
@@ -9132,29 +7961,23 @@ local function CreateCreakAggressionDrawings()
         BarFill = CreakBarFill
     }
 end
-
 local function AddCreakAggressionMeter(CreakModel)
     if not Toggles.CreakAggressionMeter.Value or CreakModel.Name ~= "Creak" or CreakAggressionMetersTable[CreakModel] then
         return
     end
-
     local CreakHeadPart = CreakModel:FindFirstChild("Head")
     if not CreakHeadPart or not CreakHeadPart:IsA("BasePart") then return end
-
     local CreakMeterData = CreateCreakAggressionDrawings()
     CreakAggressionMetersTable[CreakModel] = CreakMeterData
-
     CreakMeterData.RenderConnection = RunService.RenderStepped:Connect(function()
         if not Toggles.CreakAggressionMeter.Value or not CreakModel.Parent or not CreakHeadPart.Parent then
             CleanupCreakAggressionMeter(CreakModel)
             return
         end
-
         if not CreakAggressionCamera or not CreakAggressionCamera.Parent then
             CreakAggressionCamera = Workspace.CurrentCamera
             if not CreakAggressionCamera then return end
         end
-
         local CreakScreenPosition, CreakIsOnScreen = CreakAggressionCamera:WorldToViewportPoint(CreakHeadPart.Position + Vector3.new(0, 1.85, 0))
         if not (CreakIsOnScreen and CreakScreenPosition.Z > 0) then
             CreakMeterData.TitleText.Visible = false
@@ -9162,13 +7985,10 @@ local function AddCreakAggressionMeter(CreakModel)
             CreakMeterData.BarFill.Visible = false
             return
         end
-
         CreakMeterData.TitleText.Position = Vector2.new(CreakScreenPosition.X, CreakScreenPosition.Y - 28)
         CreakMeterData.BarBackground.Position = Vector2.new(CreakScreenPosition.X - 56, CreakScreenPosition.Y - 6)
         CreakMeterData.BarFill.Position = CreakMeterData.BarBackground.Position
-
         local CreakAggressionValue = GetCreakAggressionValue(CreakModel)
-
         if not CreakAggressionValue then
             CreakMeterData.TitleText.Text = "攻击欲望 --%"
             CreakMeterData.TitleText.Color = Color3.fromRGB(200, 200, 200)
@@ -9178,7 +7998,6 @@ local function AddCreakAggressionMeter(CreakModel)
             CreakMeterData.BarFill.Visible = false
             return
         end
-
         CreakMeterData.TitleText.Text = "攻击欲望 " .. math.floor(CreakAggressionValue * 100 + 0.5) .. "%"
         CreakMeterData.TitleText.Color = Color3.fromRGB(255, 255, 255)
         CreakMeterData.BarFill.Size = Vector2.new(112 * CreakAggressionValue, 6)
@@ -9187,59 +8006,47 @@ local function AddCreakAggressionMeter(CreakModel)
         CreakMeterData.BarBackground.Visible = true
         CreakMeterData.BarFill.Visible = true
     end)
-
     CreakMeterData.DestroyConnection = CreakModel.Destroying:Connect(function()
         CleanupCreakAggressionMeter(CreakModel)
     end)
 end
-
 local function StartCreakAggressionListener()
     if CreakAggressionChildAddedConnection then return end
-
     local CreakLiveEntitiesFolder = Workspace:FindFirstChild("LiveEntities")
     if not CreakLiveEntitiesFolder then return end
-
     CreakAggressionChildAddedConnection = CreakLiveEntitiesFolder.ChildAdded:Connect(function(CreakNewChild)
         if CreakNewChild.Name == "Creak" then
             AddCreakAggressionMeter(CreakNewChild)
         end
     end)
 end
-
 local function StopCreakAggressionListener()
     if CreakAggressionChildAddedConnection then
         CreakAggressionChildAddedConnection:Disconnect()
         CreakAggressionChildAddedConnection = nil
     end
 end
-
 Toggles.CreakAggressionMeter:OnChanged(function(CreakToggleEnabled)
     if CreakToggleEnabled then
         for _, CreakEntityModel in ipairs(Objects.Entities or {}) do
             AddCreakAggressionMeter(CreakEntityModel)
         end
-
         local CreakLiveEntitiesFolder = Workspace:FindFirstChild("LiveEntities")
         local CreakExistingModel = CreakLiveEntitiesFolder and CreakLiveEntitiesFolder:FindFirstChild("Creak")
         if CreakExistingModel then
             AddCreakAggressionMeter(CreakExistingModel)
         end
-
         StartCreakAggressionListener()
     else
         StopCreakAggressionListener()
-
         for CreakEntityModel in pairs(CreakAggressionMetersTable) do
             CleanupCreakAggressionMeter(CreakEntityModel)
         end
     end
 end)
-
 Toggles.KillAllWithCart:OnChanged(function(KillAllWithCartState)
 	if not KillAllWithCartState then return end
-
 	local KillAllWithCartIndex = 1
-
 	task.spawn(function()
 		while Toggles.KillAllWithCart.Value do
 			local KillAllWithCartCarts = {}
@@ -9248,7 +8055,6 @@ Toggles.KillAllWithCart:OnChanged(function(KillAllWithCartState)
 					KillAllWithCartCarts[#KillAllWithCartCarts + 1] = KillAllWithCartModel
 				end
 			end
-
 			local KillAllWithCartAlivePlayers = {}
 			for _, KillAllWithCartPlayer in ipairs(game.Players:GetPlayers()) do
 				if KillAllWithCartPlayer ~= game.Players.LocalPlayer and KillAllWithCartPlayer.Character then
@@ -9258,7 +8064,6 @@ Toggles.KillAllWithCart:OnChanged(function(KillAllWithCartState)
 					end
 				end
 			end
-
 			if #KillAllWithCartCarts > 0 and #KillAllWithCartAlivePlayers > 0 then
 				if KillAllWithCartIndex > #KillAllWithCartAlivePlayers then
 					KillAllWithCartIndex = 1
@@ -9274,10 +8079,8 @@ Toggles.KillAllWithCart:OnChanged(function(KillAllWithCartState)
 		end
 	end)
 end)
-
 Toggles.FlingCreak:OnChanged(function(FlingCreakState)
 	if not FlingCreakState then return end
-
 	task.spawn(function()
 		while Toggles.FlingCreak.Value do
 			local creak = workspace:FindFirstChild("LiveEntities") and workspace.LiveEntities:FindFirstChild("Creak")
@@ -9293,13 +8096,7 @@ Toggles.FlingCreak:OnChanged(function(FlingCreakState)
 		end
 	end)
 end)
-
-
-
-
 Groupboxes.Stairwell_Misc:AddDivider()
-
-
 Groupboxes.Stairwell_Misc:AddToggle("DisableStairwellCrusherCollision", {
 	Text = "禁用 粉压机",
 	Default = false,
@@ -9312,16 +8109,13 @@ Groupboxes.Stairwell_Misc:AddToggle("MeldRemover", {
 	Text = "移除 Meld",
 	Default = false,
 })
-
 Groupboxes.Stairwell_Misc:AddToggle("StairwellLandingSpam", {
 	Text = "传送至垃圾桶并丢弃垃圾",
 	Tooltip = "可与环绕功能配合，或收集所有掉落物",
 	Default = false,
 })
-
 Toggles.DisableStairwellCrusherCollision:OnChanged(function(DisableStairwellCrusherCollisionState)
 	if not DisableStairwellCrusherCollisionState then return end
-
 	task.spawn(function()
 		while Toggles.DisableStairwellCrusherCollision.Value do
 			for _, DisableStairwellCrusherRoom in ipairs(workspace.CurrentRooms:GetChildren()) do
@@ -9346,7 +8140,6 @@ Toggles.DisableStairwellCrusherCollision:OnChanged(function(DisableStairwellCrus
 								end
 							end
 						end
-
 						local DisableStairwellCrusher = DisableStairwellCrusherContainer:FindFirstChild("StairwellCrusher")
 						if DisableStairwellCrusher then
 							local DisableStairwellCrusherOuterTrigger = DisableStairwellCrusher:FindFirstChild("OuterTrigger")
@@ -9367,7 +8160,6 @@ Toggles.DisableStairwellCrusherCollision:OnChanged(function(DisableStairwellCrus
 end)
 Toggles.DeleteStairwellCrusherExceptBasicWall:OnChanged(function(DeleteStairwellCrusherExceptBasicWallState)
 	if not DeleteStairwellCrusherExceptBasicWallState then return end
-
 	task.spawn(function()
 		while Toggles.DeleteStairwellCrusherExceptBasicWall.Value do
 			for _, DeleteStairwellCrusherRoom in ipairs(workspace.CurrentRooms:GetChildren()) do
@@ -9403,7 +8195,6 @@ Toggles.DeleteStairwellCrusherExceptBasicWall:OnChanged(function(DeleteStairwell
 		end
 	end)
 end)
-
 Toggles.MeldRemover:OnChanged(function(State)
 	if not State then return end
 	task.spawn(function()
@@ -9414,7 +8205,7 @@ Toggles.MeldRemover:OnChanged(function(State)
 					if folder then
 						for _, child in ipairs(folder:GetChildren()) do
 							if child.Name == "MeldWall"
-								or child.Name == "Boleahghth29tdgfhy2thuy2htuu259uhh3u" -- no qeustions asked
+								or child.Name == "Boleahghth29tdgfhy2thuy2htuu259uhh3u"
 							then
 								child:Destroy()
 							end
@@ -9432,43 +8223,29 @@ Toggles.MeldRemover:OnChanged(function(State)
 		end
 	end)
 end)
-
-
-
-
 local StairwellLandingToken = 0
-
 Toggles.StairwellLandingSpam:OnChanged(function(Value)
 	StairwellLandingToken += 1
-
 	if not Value then
 		return
 	end
-
 	local CurrentToken = StairwellLandingToken
-
 	task.spawn(function()
-		-- DontGroup
 		local CurrentRooms = workspace.CurrentRooms
 		local LocalPlayer = Services.Players.LocalPlayer
-
 		while Toggles.StairwellLandingSpam.Value and CurrentToken == StairwellLandingToken do
 			local StairwellModels = {}
-
 			for _, Room in ipairs(CurrentRooms:GetChildren()) do
 				local StairwellLandingLogic = Room:FindFirstChild("StairwellLandingLogic")
-
 				if StairwellLandingLogic then
 					for _, Model in ipairs(StairwellLandingLogic:GetChildren()) do
 						if Model:IsA("Model") then
 							local Prompts = {}
-
 							for _, Object in ipairs(Model:GetDescendants()) do
 								if Object:IsA("ProximityPrompt") then
 									Prompts[#Prompts + 1] = Object
 								end
 							end
-
 							if #Prompts > 0 then
 								StairwellModels[#StairwellModels + 1] = {
 									Model = Model,
@@ -9479,41 +8256,31 @@ Toggles.StairwellLandingSpam:OnChanged(function(Value)
 					end
 				end
 			end
-
 			table.sort(StairwellModels, function(First, Second)
 				local FirstRoom = First.Model.Parent and First.Model.Parent.Parent
 				local SecondRoom = Second.Model.Parent and Second.Model.Parent.Parent
-
 				return (tonumber(FirstRoom and FirstRoom.Name) or math.huge) <
 					(tonumber(SecondRoom and SecondRoom.Name) or math.huge)
 			end)
-
 			for _, Data in ipairs(StairwellModels) do
 				if not Toggles.StairwellLandingSpam.Value or CurrentToken ~= StairwellLandingToken then
 					break
 				end
-
 				local Model = Data.Model
-
 				while Model.Parent
 					and Model:IsDescendantOf(workspace)
 					and Toggles.StairwellLandingSpam.Value
 					and CurrentToken == StairwellLandingToken do
-
 					local Character = LocalPlayer.Character
 					local HumanoidRootPart = Character and Character:FindFirstChild("HumanoidRootPart")
-
 					if HumanoidRootPart then
 						HumanoidRootPart.CFrame = Model:GetPivot() + Vector3.new(0, 5, 0)
-
 						for Index = 1, #Data.Prompts do
 							local Prompt = Data.Prompts[Index]
-
 							if Prompt.Parent and Prompt.Enabled and fireproximityprompt then
 								fireproximityprompt(Prompt)
 							end
 						end
-
 						if keypress and keyrelease then
 							keypress(0x58)
 							task.wait(0.03)
@@ -9522,25 +8289,19 @@ Toggles.StairwellLandingSpam:OnChanged(function(Value)
 							and Abysall.Environment
 							and Abysall.Environment.keypress
 							and Abysall.Environment.keyrelease then
-
 							Abysall.Environment.keypress(0x58)
 							task.wait(0.03)
 							Abysall.Environment.keyrelease(0x58)
 						end
 					end
-
 					Services.RunService.Heartbeat:Wait()
 				end
 			end
-
 			Services.RunService.Heartbeat:Wait()
 		end
 	end)
 end)
-
-
 Groupboxes.Stairwell_Misc:AddDivider()
-
 Groupboxes.Stairwell_Misc:AddButton("TP Shopping Carts To Player", function()
 	local ShoppingCartTargetName = Options.ShoppingCartTarget.Value
 	local ShoppingCartTargetPlayer = game.Players:FindFirstChild(ShoppingCartTargetName)
@@ -9552,7 +8313,6 @@ Groupboxes.Stairwell_Misc:AddButton("TP Shopping Carts To Player", function()
 		end
 	end
 end)
-
 Groupboxes.Stairwell_Misc:AddDropdown("ShoppingCartTarget", {
 	Text = "购物车目标",
 	Values = (function()
@@ -9564,7 +8324,6 @@ Groupboxes.Stairwell_Misc:AddDropdown("ShoppingCartTarget", {
 	end)(),
 	Default = game.Players.LocalPlayer.Name,
 })
-
 Groupboxes.Stairwell_Misc:AddButton("Refresh Players", function()
 	local ShoppingCartPlayerNames = {}
 	for _, ShoppingCartPlayer in ipairs(game.Players:GetPlayers()) do
@@ -9572,63 +8331,47 @@ Groupboxes.Stairwell_Misc:AddButton("Refresh Players", function()
 	end
 	Options.ShoppingCartTarget:SetValues(ShoppingCartPlayerNames)
 end)
-
 Groupboxes.Stairwell_Experimental = Tabs.Stairwell:AddRightGroupbox("实验")
-
-
 local function TPDropsToNearestGrinder()
     local TPDropsToNearestGrinderDropsFolder =
         workspace:FindFirstChild("Drops")
-
     local TPDropsToNearestGrinderRootPart =
         Character and Character:FindFirstChild("HumanoidRootPart")
-
     if not TPDropsToNearestGrinderDropsFolder
         or not TPDropsToNearestGrinderRootPart
         or not CurrentRooms then
         return
     end
-
     local TPDropsToNearestGrinderPlayerPosition =
         TPDropsToNearestGrinderRootPart.Position
-
     local TPDropsToNearestGrinderNearestGrinder = nil
     local TPDropsToNearestGrinderNearestDistance = math.huge
-
     for _, TPDropsToNearestGrinderRoom in
         ipairs(CurrentRooms:GetChildren()) do
-
         local TPDropsToNearestGrinderScrapper =
             TPDropsToNearestGrinderRoom:FindFirstChild(
                 "StairwellScrapper",
                 true
             )
-
         if TPDropsToNearestGrinderScrapper then
             for _, TPDropsToNearestGrinderObject in
                 ipairs(TPDropsToNearestGrinderScrapper:GetDescendants()) do
-
                 if TPDropsToNearestGrinderObject.Name == "Grinder1"
                     and (
                         TPDropsToNearestGrinderObject:IsA("Model")
                         or TPDropsToNearestGrinderObject:IsA("BasePart")
                     ) then
-
                     local TPDropsToNearestGrinderPosition =
                         TPDropsToNearestGrinderObject:GetPivot().Position
-
                     local TPDropsToNearestGrinderDistance =
                         (
                             TPDropsToNearestGrinderPlayerPosition
                             - TPDropsToNearestGrinderPosition
                         ).Magnitude
-
                     if TPDropsToNearestGrinderDistance
                         < TPDropsToNearestGrinderNearestDistance then
-
                         TPDropsToNearestGrinderNearestDistance =
                             TPDropsToNearestGrinderDistance
-
                         TPDropsToNearestGrinderNearestGrinder =
                             TPDropsToNearestGrinderObject
                     end
@@ -9636,34 +8379,27 @@ local function TPDropsToNearestGrinder()
             end
         end
     end
-
     if not TPDropsToNearestGrinderNearestGrinder then
         return
     end
-
     local TPDropsToNearestGrinderCFrame =
         TPDropsToNearestGrinderNearestGrinder:GetPivot()
-
     for _, TPDropsToNearestGrinderDropItem in
         ipairs(TPDropsToNearestGrinderDropsFolder:GetChildren()) do
-
         if TPDropsToNearestGrinderDropItem:IsA("Model")
             or TPDropsToNearestGrinderDropItem:IsA("BasePart") then
-
             TPDropsToNearestGrinderDropItem:PivotTo(
                 TPDropsToNearestGrinderCFrame
             )
         end
     end
 end
-
 Groupboxes.Stairwell_Experimental:AddButton({
     Text = "传送所有掉落物到最近粉碎机",
     Func = TPDropsToNearestGrinder,
     DoubleClick = false,
     Tooltip = "把所有掉落物传送到离你最近的粉碎机",
 })
-
 local function BringDroppedItems()
 	local workspaceDropsFolder = workspace:FindFirstChild("Drops")
 	if LocalPlayer and LocalPlayer.Character then
@@ -9679,20 +8415,17 @@ local function BringDroppedItems()
 		end
 	end
 end
-
 Groupboxes.Stairwell_Experimental:AddButton({
 	Text = "收集道具",
 	Func = function() BringDroppedItems() end,
 	DoubleClick = false,
 	Tooltip = "收集所有道具"
 })
-
 Groupboxes.Stairwell_Experimental:AddToggle("EnableDroppedItemsInterval", {
 	Text = "启用间隔收集",
 	Default = false,
 	Tooltip = "按所选间隔自动收集道具"
 })
-
 Groupboxes.Stairwell_Experimental:AddSlider("DroppedItemsInterval", {
 	Text = "收集间隔",
 	Default = 1,
@@ -9702,7 +8435,6 @@ Groupboxes.Stairwell_Experimental:AddSlider("DroppedItemsInterval", {
 	Compact = false,
 	Tooltip = "自动收集道具的频率"
 })
-
 Toggles.EnableDroppedItemsInterval:OnChanged(function(enabled)
 	if enabled then
 		if droppedItemsIntervalRunning then return end
@@ -9721,15 +8453,12 @@ Toggles.EnableDroppedItemsInterval:OnChanged(function(enabled)
 		end)
 	end
 end)
-
 Groupboxes.Stairwell_Experimental:AddDivider()
-
 Groupboxes.Stairwell_Experimental:AddToggle("OrbitDroppedItems", {
 	Text = "道具环绕",
 	Default = false,
 	Tooltip = "让道具环绕你 每10秒拉近一次防止消失"
 })
-
 Groupboxes.Stairwell_Experimental:AddSlider("OrbitDroppedItemsHeight", {
 	Text = "高度",
 	Default = 2,
@@ -9739,7 +8468,6 @@ Groupboxes.Stairwell_Experimental:AddSlider("OrbitDroppedItemsHeight", {
 	Compact = false,
 	Tooltip = "环绕高度"
 })
-
 Groupboxes.Stairwell_Experimental:AddSlider("OrbitDroppedItemsDistance", {
 	Text = "距离",
 	Default = 5,
@@ -9749,7 +8477,6 @@ Groupboxes.Stairwell_Experimental:AddSlider("OrbitDroppedItemsDistance", {
 	Compact = false,
 	Tooltip = "环绕半径"
 })
-
 Groupboxes.Stairwell_Experimental:AddSlider("OrbitDroppedItemsSpeed", {
 	Text = "速度",
 	Default = 2,
@@ -9759,7 +8486,6 @@ Groupboxes.Stairwell_Experimental:AddSlider("OrbitDroppedItemsSpeed", {
 	Compact = false,
 	Tooltip = "环绕速度"
 })
-
 Toggles.OrbitDroppedItems:OnChanged(function(OrbitDroppedItemsEnabled)
 	if OrbitDroppedItemsConnection then
 		OrbitDroppedItemsConnection:Disconnect()
@@ -9816,7 +8542,6 @@ Toggles.OrbitDroppedItems:OnChanged(function(OrbitDroppedItemsEnabled)
 		end
 	end)
 end)
-
 Toggles.AntiNoise:OnChanged(function(value)
 	for i = #Connections, 1, -1 do
 		local conn = Connections[i]
@@ -9869,7 +8594,6 @@ Toggles.AntiNoise:OnChanged(function(value)
 	end)
 	Connections[#Connections + 1] = antiNoiseConn
 end)
-
 Toggles.BypassNoise:OnChanged(function(value)
 	for i = #Connections, 1, -1 do
 		local existingConnection = Connections[i]
@@ -9878,15 +8602,11 @@ Toggles.BypassNoise:OnChanged(function(value)
 		end
 		table.remove(Connections, i)
 	end
-
 	if not value then return end
-
 	local function checkBypassNoiseTvStand(targetTvStand)
 		if not targetTvStand:IsA("Model") then return end
 		if targetTvStand.Name ~= "TV_Stand" then return end
-
 		local tvStandCurrentCFrame = targetTvStand:GetPivot()
-
 		if tvStandCurrentCFrame.Position.Y > -119 then
 			targetTvStand:PivotTo(CFrame.new(
 				tvStandCurrentCFrame.Position.X,
@@ -9895,21 +8615,16 @@ Toggles.BypassNoise:OnChanged(function(value)
 			))
 		end
 	end
-
 	local bypassNoiseMiscFolder = workspace:FindFirstChild("Misc")
 	if not bypassNoiseMiscFolder then return end
-
 	local bypassNoiseMiscChildAddedConnection = bypassNoiseMiscFolder.ChildAdded:Connect(function(bypassNoiseNewChild)
 		checkBypassNoiseTvStand(bypassNoiseNewChild)
 	end)
-
 	Connections[#Connections + 1] = bypassNoiseMiscChildAddedConnection
-
 	for _, bypassNoiseMiscChild in ipairs(bypassNoiseMiscFolder:GetChildren()) do
 		checkBypassNoiseTvStand(bypassNoiseMiscChild)
 	end
 end)
-
 Toggles.DroppedItemValue:OnChanged(function(DroppedItemValue)
 	local DroppedItemValueScreenGui = game:GetService("CoreGui"):FindFirstChild("DropsCoinCounter")
 	if not DroppedItemValue then
@@ -9962,11 +8677,8 @@ Toggles.DroppedItemValue:OnChanged(function(DroppedItemValue)
 		end
 	end)
 end)
-
--- Utility
 Groupboxes.Utility_Info = Tabs.Utility:AddLeftGroupbox("房间副标题")
 Groupboxes.Utility_Path = Tabs.Utility:AddRightGroupbox("下一扇门路径副标题")
-
 local function UtilityFormatDoorNumber(RoomNumber)
 	local Num = (tonumber(RoomNumber) or 0) + 1
 	if Floor == "Mines" then
@@ -9976,7 +8688,6 @@ local function UtilityFormatDoorNumber(RoomNumber)
 	end
 	return tostring(Num)
 end
-
 local function UtilityFindNextClosedDoor()
 	local LiveCurrentRooms = workspace:FindFirstChild("CurrentRooms")
 	if not LiveCurrentRooms then return nil, nil end
@@ -9997,7 +8708,6 @@ local function UtilityFindNextClosedDoor()
 	end
 	return BestDoor, BestNumber
 end
-
 local DoorNumberLabel = Instance.new("TextLabel")
 DoorNumberLabel.Name = "DoorNumberLabel"
 DoorNumberLabel.AnchorPoint = Vector2.new(0.5, 0)
@@ -10015,19 +8725,16 @@ local DoorNumberCorner = Instance.new("UICorner")
 DoorNumberCorner.CornerRadius = UDim.new(0, 10)
 DoorNumberCorner.Parent = DoorNumberLabel
 DoorNumberLabel.Parent = Container
-
 Groupboxes.Utility_Info:AddToggle("ShowDoorNumberToggle", {
 	Text = "显示当前门牌号", Default = false,
 	Tooltip = "在屏幕顶部显示当前房间与下一扇门的门牌号"
 })
-
 Toggles.ShowDoorNumberToggle:OnChanged(function(Value)
 	DoorNumberLabel.Visible = Value
 	if not Value then
 		DoorNumberLabel.Text = "房间 -- | 门 --"
 	end
 end)
-
 task.spawn(function()
 	while task.wait(0.5) do
 		if Toggles.ShowDoorNumberToggle.Value then
@@ -10041,7 +8748,6 @@ task.spawn(function()
 		end
 	end
 end)
-
 Groupboxes.Utility_Path:AddToggle("NextDoorPathESP", {
 	Text = "下一扇门路径 ESP", Default = false,
 	Tooltip = "绘制到下一扇未开门的实时路径默认每秒重扫 在独立协程运行不卡顿"
@@ -10050,35 +8756,28 @@ Toggles.NextDoorPathESP:AddColorPicker("NextDoorPathESPColor", { Text = "路径�
 Groupboxes.Utility_Path:AddSlider("NextDoorPathScanRate", { Text = "扫描间隔（秒）", Min = 0.2, Max = 5, Default = 1, Rounding = 1, Compact = true })
 Groupboxes.Utility_Path:AddSlider("NextDoorPathThickness", { Text = "线条粗细", Min = 0.05, Max = 1, Default = 0.2, Rounding = 2, Compact = true })
 Groupboxes.Utility_Path:AddSlider("NextDoorPathTransparency", { Text = "路径透明度", Min = 0, Max = 1, Default = 0.25, Rounding = 2, Compact = true })
-
 Globals.NextDoorPathFolder = Instance.new("Folder")
 Globals.NextDoorPathFolder.Name = Abysall.ESPLibrary:GenerateRandomString()
 Globals.NextDoorPathFolder.Parent = Services.Workspace
-
 local NextDoorPathToken = 0
-
 local function ClearNextDoorPath()
 	if Globals.NextDoorPathFolder then
 		Globals.NextDoorPathFolder:ClearAllChildren()
 	end
 end
-
 Toggles.NextDoorPathESP:OnChanged(function(Value)
 	NextDoorPathToken += 1
 	ClearNextDoorPath()
 	if not Value then return end
 	local Token = NextDoorPathToken
-
 	task.spawn(function()
 		while Toggles.NextDoorPathESP.Value and Token == NextDoorPathToken do
 			local Character = LocalPlayer.Character
 			local Root = Character and Character:FindFirstChild("HumanoidRootPart")
 			local Door, DoorRoomNum = UtilityFindNextClosedDoor()
-
 			if Root and Door and DoorRoomNum then
 				local TargetPart = Door:FindFirstChild("Door") or Door.PrimaryPart or Door:FindFirstChildWhichIsA("BasePart", true)
 				local TargetPos = TargetPart and TargetPart:IsA("BasePart") and TargetPart.Position or (TargetPart and TargetPart:GetPivot().Position)
-
 				if TargetPos and (Root.Position - TargetPos).Magnitude <= 2000 then
 					local Success, Path = pcall(function()
 						local NewPath = Services.PathfindingService:CreatePath({
@@ -10091,22 +8790,17 @@ Toggles.NextDoorPathESP:OnChanged(function(Value)
 						NewPath:ComputeAsync(Root.Position, TargetPos)
 						return NewPath
 					end)
-
 					if Success and Path and Path.Status == Enum.PathStatus.Success
 						and Token == NextDoorPathToken and Toggles.NextDoorPathESP.Value then
-
 						ClearNextDoorPath()
-
 						local ColorValue = Options.NextDoorPathESPColor.Value
 						local TransparencyValue = Options.NextDoorPathTransparency.Value
 						local ThicknessValue = Options.NextDoorPathThickness.Value
 						local PreviousAttachment = nil
 						local NodeCount = 0
-
 						for _, Waypoint in ipairs(Path:GetWaypoints()) do
 							NodeCount += 1
 							if NodeCount > 300 then break end
-
 							local Node = Instance.new("Part")
 							Node.Anchored = true
 							Node.CanCollide = false
@@ -10119,11 +8813,9 @@ Toggles.NextDoorPathESP:OnChanged(function(Value)
 							Node.Material = Enum.Material.Neon
 							Node.Transparency = TransparencyValue
 							Node.Parent = Globals.NextDoorPathFolder
-
 							local Attachment = Instance.new("Attachment")
 							Attachment.Name = "PathAttachment"
 							Attachment.Parent = Node
-
 							if PreviousAttachment then
 								local Beam = Instance.new("Beam")
 								Beam.FaceCamera = true
@@ -10137,10 +8829,8 @@ Toggles.NextDoorPathESP:OnChanged(function(Value)
 								Beam.Attachment1 = PreviousAttachment
 								Beam.Parent = Node
 							end
-
 							PreviousAttachment = Attachment
 						end
-
 						local Marker = Instance.new("Part")
 						Marker.Anchored = true
 						Marker.CanCollide = false
@@ -10157,25 +8847,12 @@ Toggles.NextDoorPathESP:OnChanged(function(Value)
 					end
 				end
 			end
-
 			task.wait(Options.NextDoorPathScanRate.Value or 1)
 		end
 		ClearNextDoorPath()
 	end)
 end)
-
-
-
--- Halloween
 Groupboxes.Halloween_Misc = Tabs.Halloween:AddLeftGroupbox("功能 / 绕过")
---[[
- Groupboxes.Halloween_Misc:AddButton({
-	Text = "糖果农场",
-	Func = function() __VerityFarm() end,
-	DoubleClick = false,
-	Tooltip = "作者 Indexell"
-}) 
---]]
 Groupboxes.Halloween_Misc:AddToggle("SkipCutsenesHalloween", {
 	Text = "跳过过场动画", Default = false,
 	Tooltip = "跳过过场动画"
@@ -10191,13 +8868,11 @@ Groupboxes.Halloween_Misc:AddButton({
 	DoubleClick = false,
 	Tooltip = "收集所有掉落的糖果（用于补给站）"
 })
-
 Groupboxes.Halloween_Misc:AddToggle("EnableDroppedItemsIntervalHalloween", {
 	Text = "启用间隔收集",
 	Default = false,
 	Tooltip = "按所选间隔自动收集糖果掉落物"
 })
-
 Groupboxes.Halloween_Misc:AddSlider("DroppedItemsIntervalHalloween", {
 	Text = "收集间隔",
 	Default = 1,
@@ -10207,7 +8882,6 @@ Groupboxes.Halloween_Misc:AddSlider("DroppedItemsIntervalHalloween", {
 	Compact = false,
 	Tooltip = "自动收集掉落物的频率"
 })
-
 Toggles.EnableDroppedItemsIntervalHalloween:OnChanged(function(enabled)
 	if enabled then
 		if droppedItemsIntervalRunning then return end
@@ -10226,17 +8900,13 @@ Toggles.EnableDroppedItemsIntervalHalloween:OnChanged(function(enabled)
 		end)
 	end
 end)
-
 Toggles.SkipCutsenesHalloween:OnChanged(function(Value)
     if Value then
         task.spawn(function()
             local Event = game:GetService("ReplicatedStorage").FloorReplicated.ClientRemote.SkipCutscene.Remote
-
             while Toggles.SkipCutsenesHalloween.Value do
                 Event:FireServer(1, true)
                 Event:FireServer(2, true)
-
-
                 task.wait(0.5)
             end
         end)
@@ -10251,14 +8921,11 @@ Toggles.RemoveFogHalloween:OnChanged(function(Value)
                         v:Destroy()
                     end
                 end
-
                 task.wait(0.5)
             end
         end)
     end
 end)
--- hi
-
 Groupboxes.Exploits_BypassRight = Tabs.Exploits:AddRightGroupbox("绕过")
 Groupboxes.Exploits_BypassRight:AddToggle("DisableAnticheat", {
 	Text = "反作弊绕过", Default = false,
@@ -10282,7 +8949,6 @@ Groupboxes.Exploits_BypassRight:AddDropdown("VelocityManipulationMode", {
 	Values = {"平移", "轴心"}, Text = "移动方式",
 	Default = 1,
 })
-
 Groupboxes.Exploits_BypassRight:AddDivider()
 Groupboxes.Exploits_BypassRight:AddToggle("InfiniteItemsToggle", {
 	Text = "无限道具", Default = false,
@@ -10297,15 +8963,12 @@ Groupboxes.Exploits_BypassRight:AddDropdown("InfiniteItemsList", {
 	Disabled = not Functions.CheckCompatability({"fireproximityprompt"}),
 	DisabledTooltip = Globals.IncompatibleMessage
 })
-
 Groupboxes.Exploits_BypassRight:AddToggle("InfCrucifix", {
 	Text = "无限十字架",
 	Default = false,
 	Tooltip = "有风险！可能死亡或丢失十字架建议低延迟、帧率稳定时使用",
 	Risky = Floor ~= "Ballz",
 })
-
-
 local InfCrucifixDropTable = {
 	RushMoving   = 54,
 	AmbushMoving = 67,
@@ -10313,16 +8976,11 @@ local InfCrucifixDropTable = {
 	GlitchRush   = 120,
 	GlitchAmbush = 155,
 	A120         = 75,
-
 }
-
-
-
 Toggles.InfCrucifix:OnChanged(function(Value)
 	print("i allive")
 	local InfCrucifixRaycastParams = RaycastParams.new()
 	InfCrucifixRaycastParams.FilterType = Enum.RaycastFilterType.Blacklist
-
 	local InfCrucifixConnection
 	InfCrucifixConnection = RunService.RenderStepped:Connect(function()
 		if not Toggles.InfCrucifix.Value then
@@ -10331,46 +8989,36 @@ Toggles.InfCrucifix:OnChanged(function(Value)
 			end
 			return
 		end
-
 		local InfCrucifixCharacter = game.Players.LocalPlayer
 		if not InfCrucifixCharacter then
 			return
 		end
-
 		local InfCrucifixCollision = InfCrucifixCharacter:FindFirstChild("CollisionPart")
 		if not InfCrucifixCollision then
 			return
 		end
-
 		InfCrucifixRaycastParams.FilterDescendantsInstances = {InfCrucifixCharacter}
-
 		for _, InfCrucifixEntity in ipairs(Workspace:GetChildren()) do
 			local InfCrucifixMaxDistance = InfCrucifixDropTable[InfCrucifixEntity.Name]
 			if not InfCrucifixMaxDistance or not InfCrucifixEntity.PrimaryPart then
 				continue
 			end
-
 			InfCrucifixEntity.PrimaryPart.CanCollide = true
 			InfCrucifixEntity.PrimaryPart.CanQuery = true
-
 			local InfCrucifixOrigin = InfCrucifixCollision.Position
 			local InfCrucifixDirection = InfCrucifixEntity.PrimaryPart.Position - InfCrucifixOrigin
 			local InfCrucifixRayResult = Workspace:Raycast(InfCrucifixOrigin, InfCrucifixDirection, InfCrucifixRaycastParams)
-
 			if not InfCrucifixRayResult or not InfCrucifixRayResult.Instance:IsDescendantOf(InfCrucifixEntity) then
 				continue
 			end
-
 			local InfCrucifixDistance = (InfCrucifixCollision.Position - InfCrucifixEntity.PrimaryPart.Position).Magnitude
 			if InfCrucifixDistance >= InfCrucifixMaxDistance then
 				continue
 			end
-
 			local InfCrucifixTool = InfCrucifixCharacter:FindFirstChildOfClass("Tool")
 			if not InfCrucifixTool or InfCrucifixTool.Name ~= "Crucifix" then
 				continue
 			end
-
 			task.spawn(function()
 				ReplicatedStorage.RemotesFolder.DropItem:FireServer(InfCrucifixTool)
 				task.wait(0.54)
@@ -10379,12 +9027,10 @@ Toggles.InfCrucifix:OnChanged(function(Value)
 				if not InfCrucifixDrops then
 					return
 				end
-
 				local InfCrucifixDropped = InfCrucifixDrops:FindFirstChild("Crucifix")
 				if not InfCrucifixDropped then
 					return
 				end
-
 				local InfCrucifixPrompt = InfCrucifixDropped:FindFirstChildOfClass("ProximityPrompt")
 				if InfCrucifixPrompt then
 					fireproximityprompt(InfCrucifixPrompt)
@@ -10395,8 +9041,6 @@ Toggles.InfCrucifix:OnChanged(function(Value)
 		end
 	end)
 end)
-
-
 Groupboxes.Exploits_BypassRight:AddDivider()
 Groupboxes.Exploits_BypassRight:AddToggle("PositionSpoof", {
 	Text = "位置欺骗", Default = false,
@@ -10425,7 +9069,6 @@ Toggles.CrouchSpoof:OnChanged(function(Value)
 		RemotesFolder.Crouch:FireServer(Value and true or Functions.IsCrouching(), true)
 	end
 end)
-
 do
 	local Offset = Vector3.new(0, 2.346, 0)
 	local Applied = nil
@@ -10449,7 +9092,6 @@ do
 		pcall(function() Services.RunService:UnbindFromRenderStep("AbysallGodCam") end)
 	end)
 end
-
 Groupboxes.Exploits_Remove = Tabs.Exploits:AddRightGroupbox("移除")
 Groupboxes.Exploits_Remove:AddToggle("RemoveScreech", { Text = "移除 Screech",  Default = false, Tooltip = "阻止 Screech 刷新" })
 Groupboxes.Exploits_Remove:AddToggle("RemoveHalt",    { Text = "移除 Halt",     Default = false, Tooltip = "阻止 Halt 刷新" })
@@ -10461,7 +9103,6 @@ Groupboxes.Exploits_Remove:AddToggle("NoScreechDamage", { Text = "无 Screech �
 Groupboxes.Exploits_Remove:AddToggle("NoHaltDamage",    { Text = "无 Halt 伤害",    Default = false, Tooltip = "免受 Halt 伤害" })
 Groupboxes.Exploits_Remove:AddToggle("NoA90Damage",     { Text = "无 A-90 伤害",    Default = false, Tooltip = "免受 A-90 伤害" })
 Groupboxes.Exploits_Remove:AddToggle("NoSurgeDamage",   { Text = "无 Surge 伤害",   Default = false, Tooltip = "免受 Surge 伤害" })
-
 Toggles.NoScreechDamage:OnChanged(function(Value)
 	if Value then
 		FakeEvents.Screech.Parent = RemotesFolder
@@ -10502,23 +9143,18 @@ Toggles.NoSurgeDamage:OnChanged(function(Value)
 		end
 	end
 end)
-
 local Modules = {}
-
 Toggles.RemoveScreech:OnChanged(function(Value)
 	if Value then
 		task.spawn(function()
 			while Toggles.RemoveScreech.Value do
 				local Camera = workspace:FindFirstChild("Camera")
-
 				if Camera then
 					local Screech = Camera:FindFirstChild("Screech")
-
 					if Screech then
 						Screech:Destroy()
 					end
 				end
-
 				task.wait()
 			end
 		end)
@@ -10542,7 +9178,6 @@ Toggles.RemoveSurge:OnChanged(function(Value)
 		Globals.SurgeFrame.Name = (Value and "SurgeVignette_Disabled" or "SurgeVignette")
 	end
 end)
-
 Groupboxes.Exploits_Delete = Tabs.Exploits:AddRightGroupbox("删除")
 Groupboxes.Exploits_Delete:AddButton({
 	Text = "检测并删除推车",
@@ -10568,14 +9203,11 @@ Groupboxes.Exploits_Delete:AddButton({
 		end)
 	end,
 })
-
 Groupboxes.Exploits_Audio = Tabs.Exploits:AddLeftGroupbox("音频")
 Globals.JamMuffle = Services.SoundService:WaitForChild("Main"):FindFirstChild("Jamming") or Instance.new("EqualizerSoundEffect")
-
 Groupboxes.Exploits_Audio:AddToggle("RemoveFootstepSounds",    { Text = "移除 脚步声",    Default = false, Tooltip = "移除 脚步声" })
 Groupboxes.Exploits_Audio:AddToggle("RemoveJamminMusic",       { Text = "移除 Jammin 效果",       Default = false, Tooltip = "移除 Jammin 符饰效果" })
 Groupboxes.Exploits_Audio:AddToggle("RemoveInteractingSounds", { Text = "移除 交互声音", Default = false, Tooltip = "移除交互提示的声音" })
-
 Toggles.RemoveJamminMusic:OnChanged(function(Value)
 	local Jam = Globals.MainUI.Initiator.Main_Game.Health:FindFirstChild("Jam")
 	if Jam then
@@ -10590,7 +9222,6 @@ Toggles.RemoveInteractingSounds:OnChanged(function(Value)
 	PS.Notification.Volume = Value and 0 or 0.03
 	Globals.MainUI.Initiator.Main_Game.Reminder.Caption.Volume = Value and 0 or 0.1
 end)
-
 Groupboxes.Visuals_LeftTab = Tabs.Visuals:AddLeftTabbox("视觉 / 效果")
 Groupboxes.Visuals_Camera = Groupboxes.Visuals_LeftTab:AddTab("镜头")
 Groupboxes.Visuals_Camera:AddToggle("AmbientToggle", { Text = "高亮", Default = false, Tooltip = "将环境光颜色改为自定义值" })
@@ -10623,7 +9254,6 @@ Groupboxes.Visuals_Camera:AddToggle("ViewmodelOffsetToggle", {
 Groupboxes.Visuals_Camera:AddSlider("ViewmodelOffsetX", { Text = "X 偏移", Min = -10, Max = 10, Default = 0, Rounding = 1, Compact = true, Disabled = not Functions.CheckCompatability({"require"}), DisabledTooltip = Globals.IncompatibleMessage })
 Groupboxes.Visuals_Camera:AddSlider("ViewmodelOffsetY", { Text = "Y 偏移", Min = -10, Max = 10, Default = 0, Rounding = 1, Compact = true, Disabled = not Functions.CheckCompatability({"require"}), DisabledTooltip = Globals.IncompatibleMessage })
 Groupboxes.Visuals_Camera:AddSlider("ViewmodelOffsetZ", { Text = "Z 偏移", Min = -10, Max = 10, Default = 0, Rounding = 1, Compact = true, Disabled = not Functions.CheckCompatability({"require"}), DisabledTooltip = Globals.IncompatibleMessage })
-
 Toggles.AmbientToggle:AddColorPicker("AmbientColor", { Text = "高亮", Default = Color3.fromRGB(255, 255, 255), Transparency = 0 })
 Toggles.AmbientToggle:OnChanged(function(Value)
 	local OldAmbient = CurrentRooms:FindFirstChild(tostring(LocalPlayer:GetAttribute("CurrentRoom"))):GetAttribute("Ambient")
@@ -10631,10 +9261,8 @@ Toggles.AmbientToggle:OnChanged(function(Value)
 		Ambient = Value and Options.AmbientColor.Value or OldAmbient
 	}):Play()
 end)
-
 local Main_Game
 local ClientModules
-
 Toggles.RemoveCameraBobbing:OnChanged(function(Value)
 	if Main_Game then Main_Game.spring.Speed = Value and 9e9 or 8 end
 end)
@@ -10657,11 +9285,9 @@ Toggles.RemoveCutscenes:OnChanged(function(Value)
         end
     end
 end)
-
 Groupboxes.Visuals_Effects = Groupboxes.Visuals_LeftTab:AddTab("效果")
 Groupboxes.Visuals_Effects:AddToggle("TransparentHidingSpotsToggle", { Text = "躲藏点透明", Default = false, Tooltip = "进入躲藏点后使其透明" })
 Groupboxes.Visuals_Effects:AddSlider("TransparentHidingSpotsSlider", { Text = "透明度", Min = 0, Max = 1, Default = 0.5, Rounding = 2, Compact = true })
-
 local function ApplyHidingTransparency(Value, SliderValue)
 	for _, Object in Objects.HidingSpots do
 		local IsHiding = false
@@ -10680,14 +9306,12 @@ local function ApplyHidingTransparency(Value, SliderValue)
 		end
 	end
 end
-
 Toggles.TransparentHidingSpotsToggle:OnChanged(function(Value)
 	ApplyHidingTransparency(Value, Options.TransparentHidingSpotsSlider.Value)
 end)
 Options.TransparentHidingSpotsSlider:OnChanged(function(Value)
 	ApplyHidingTransparency(Toggles.TransparentHidingSpotsToggle.Value, Value)
 end)
-
 Groupboxes.Visuals_Effects:AddDivider()
 Groupboxes.Visuals_Effects:AddToggle("DisableGlitchJumpscare",   { Text = "禁用 Glitch 惊吓",   Default = false, Tooltip = "禁用 Glitch 的惊吓画面" })
 Groupboxes.Visuals_Effects:AddToggle("DisableTimothyJumpscare",  { Text = "禁用 Timothy 惊吓",  Default = false, Tooltip = "禁用 Timothy 的惊吓画面" })
@@ -10696,7 +9320,6 @@ Groupboxes.Visuals_Effects:AddDivider()
 Groupboxes.Visuals_Effects:AddToggle("DisableHideVignette",      { Text = "禁用躲藏暗角",      Default = false, Tooltip = "禁用 躲藏屏幕暗角" })
 Groupboxes.Visuals_Effects:AddToggle("DisableFiredampEffect",    { Text = "禁用瓦斯效果",    Default = false, Tooltip = "禁用 瓦斯屏幕效果" })
 Groupboxes.Visuals_Effects:AddToggle("DisableEntityJumpscares",  { Text = "禁用实体惊吓",  Default = false, Tooltip = "禁用 Rush、Ambush 等实体的惊吓画面" })
-
 Toggles.DisableGlitchJumpscare:OnChanged(function(Value)
 	Modules.Glitch.Name = Value and "Glitch_Disabled" or "Glitch"
 end)
@@ -10736,11 +9359,9 @@ Toggles.DisableEntityJumpscares:OnChanged(function(Value)
 		end
 	end
 end)
-
 Groupboxes.Visuals_RightTab     = Tabs.Visuals:AddRightTabbox("实体 / 设置")
 Groupboxes.Visuals_Entities     = Groupboxes.Visuals_RightTab:AddTab("实体")
 Groupboxes.Visuals_EntitySettings = Groupboxes.Visuals_RightTab:AddTab("设置")
-
 Groupboxes.Visuals_Entities:AddDropdown("EntityList", {
 	Text = "实体列表",
 	Values = { "Rush","Bash","Scribbles","Teller","DronesStampede","Creak","Noise","Noise_TV","Balls","Portrait","CreakHalloween","Weaveling","Ambush","Eyes","Halt","Blitz","Lookman","Gloombat Swarm","A-60","A-120","Sally","Jeff the Killer","Groundskeeper","Monument","AR0xMBUSH","RNIUSHCG==" },
@@ -10753,8 +9374,6 @@ Groupboxes.Visuals_Entities:AddToggle("ShowEntityPath", {
     Default = false,
     Tooltip = "显示实体的寻路路径点"
 })
-
-
 Groupboxes.Visuals_Entities:AddSlider("ShowEntityPathNodeTransparency", {
     Text = "节点透明度",
     Default = 0,
@@ -10764,7 +9383,6 @@ Groupboxes.Visuals_Entities:AddSlider("ShowEntityPathNodeTransparency", {
     Compact = false,
     Tooltip = "路径节点显示时的透明度"
 })
-
 Groupboxes.Visuals_Entities:AddSlider("ShowEntityPathLineTransparency", {
     Text = "线条透明度",
     Default = 0.15,
@@ -10774,7 +9392,6 @@ Groupboxes.Visuals_Entities:AddSlider("ShowEntityPathLineTransparency", {
     Compact = false,
     Tooltip = "路径线条透明度"
 })
-
 Groupboxes.Visuals_Entities:AddSlider("ShowEntityPathLineThickness", {
     Text = "线条粗细",
     Default = 0.3,
@@ -10782,9 +9399,7 @@ Groupboxes.Visuals_Entities:AddSlider("ShowEntityPathLineThickness", {
     Max = 1.2,
     Rounding = 2
 })
-
 local ShowEntityPathLines = {}
-
 local function ShowEntityPathClearAllLines()
     for _, ShowEntityPathRoomLines in pairs(ShowEntityPathLines) do
         for _, ShowEntityPathLine in ipairs(ShowEntityPathRoomLines) do
@@ -10795,13 +9410,11 @@ local function ShowEntityPathClearAllLines()
     end
     table.clear(ShowEntityPathLines)
 end
-
 local function ShowEntityPathCreateLine(ShowEntityPathPoint1, ShowEntityPathPoint2, ShowEntityPathTransparency, ShowEntityPathThickness, ShowEntityPathParent)
     local ShowEntityPathDistance = (ShowEntityPathPoint1 - ShowEntityPathPoint2).Magnitude
     if ShowEntityPathDistance < 0.05 then
         return nil
     end
-
     local ShowEntityPathLinePart = Instance.new("Part")
     ShowEntityPathLinePart.Name = "PathLine"
     ShowEntityPathLinePart.Anchored = true
@@ -10817,7 +9430,6 @@ local function ShowEntityPathCreateLine(ShowEntityPathPoint1, ShowEntityPathPoin
     ShowEntityPathLinePart.Parent = ShowEntityPathParent
     return ShowEntityPathLinePart
 end
-
 local function ShowEntityPathGetSortedNodes(ShowEntityPathNodes)
     local ShowEntityPathSortedNodes = {}
     for _, ShowEntityPathNode in ipairs(ShowEntityPathNodes:GetChildren()) do
@@ -10836,7 +9448,6 @@ local function ShowEntityPathGetSortedNodes(ShowEntityPathNodes)
     end)
     return ShowEntityPathSortedNodes
 end
-
 local function ShowEntityPathSetNodeTransparency(ShowEntityPathTransparency)
     for _, ShowEntityPathRoom in ipairs(workspace.CurrentRooms:GetChildren()) do
         local ShowEntityPathNodes = ShowEntityPathRoom:FindFirstChild("PathfindNodes")
@@ -10849,7 +9460,6 @@ local function ShowEntityPathSetNodeTransparency(ShowEntityPathTransparency)
         end
     end
 end
-
 local function ShowEntityPathSetLineTransparency(ShowEntityPathTransparency)
     for _, ShowEntityPathRoomLines in pairs(ShowEntityPathLines) do
         for _, ShowEntityPathLine in ipairs(ShowEntityPathRoomLines) do
@@ -10859,44 +9469,34 @@ local function ShowEntityPathSetLineTransparency(ShowEntityPathTransparency)
         end
     end
 end
-
 local function ShowEntityPathUpdateAll()
     local ShowEntityPathShow = Toggles.ShowEntityPath.Value
     local ShowEntityPathNodeTransparency = ShowEntityPathShow and Options.ShowEntityPathNodeTransparency.Value or 1
     local ShowEntityPathLineTransparency = Options.ShowEntityPathLineTransparency.Value
     local ShowEntityPathLineThickness = Options.ShowEntityPathLineThickness.Value
-
     ShowEntityPathClearAllLines()
-
     if not ShowEntityPathShow then
         ShowEntityPathSetNodeTransparency(1)
         return
     end
-
     ShowEntityPathSetNodeTransparency(ShowEntityPathNodeTransparency)
-
     local ShowEntityPathValidRooms = {}
     for _, ShowEntityPathRoom in ipairs(workspace.CurrentRooms:GetChildren()) do
         if ShowEntityPathRoom:FindFirstChild("PathfindNodes") then
             table.insert(ShowEntityPathValidRooms, ShowEntityPathRoom)
         end
     end
-
     table.sort(ShowEntityPathValidRooms, function(a, b)
         return (tonumber(a.Name) or 0) < (tonumber(b.Name) or 0)
     end)
-
     for _, ShowEntityPathRoom in ipairs(ShowEntityPathValidRooms) do
         local ShowEntityPathNodes = ShowEntityPathRoom.PathfindNodes
         local ShowEntityPathSortedNodes = ShowEntityPathGetSortedNodes(ShowEntityPathNodes)
-
         if #ShowEntityPathSortedNodes > 0 then
             local ShowEntityPathRoomLines = {}
-
             for i = 1, #ShowEntityPathSortedNodes - 1 do
                 local ShowEntityPathFrom = ShowEntityPathSortedNodes[i].Part
                 local ShowEntityPathTo = ShowEntityPathSortedNodes[i + 1].Part
-
                 local ShowEntityPathLine = ShowEntityPathCreateLine(
                     ShowEntityPathFrom.Position,
                     ShowEntityPathTo.Position,
@@ -10908,22 +9508,18 @@ local function ShowEntityPathUpdateAll()
                     table.insert(ShowEntityPathRoomLines, ShowEntityPathLine)
                 end
             end
-
             if #ShowEntityPathRoomLines > 0 then
                 ShowEntityPathLines[ShowEntityPathRoom] = ShowEntityPathRoomLines
             end
         end
     end
 end
-
 Toggles.ShowEntityPath:OnChanged(function()
     if ShowEntityPathChildAddedConnection then
         ShowEntityPathChildAddedConnection:Disconnect()
         ShowEntityPathChildAddedConnection = nil
     end
-
     ShowEntityPathUpdateAll()
-
     if Toggles.ShowEntityPath.Value then
         ShowEntityPathChildAddedConnection = workspace.CurrentRooms.ChildAdded:Connect(function(ShowEntityPathRoom)
             if ShowEntityPathRoom:WaitForChild("PathfindNodes", 5) then
@@ -10933,28 +9529,22 @@ Toggles.ShowEntityPath:OnChanged(function()
         end)
     end
 end)
-
 Options.ShowEntityPathNodeTransparency:OnChanged(function()
     if Toggles.ShowEntityPath.Value then
         ShowEntityPathSetNodeTransparency(Options.ShowEntityPathNodeTransparency.Value)
     end
 end)
-
 Options.ShowEntityPathLineTransparency:OnChanged(function()
     if Toggles.ShowEntityPath.Value then
         ShowEntityPathSetLineTransparency(Options.ShowEntityPathLineTransparency.Value)
     end
 end)
-
 Options.ShowEntityPathLineThickness:OnChanged(function()
     if Toggles.ShowEntityPath.Value then
         ShowEntityPathUpdateAll()
     end
 end)
-
-
 Groupboxes.Visuals_Entities:AddDivider()
-
 local ItemsToNotify = {}
 for Index, Name in pairs(ItemNames) do
 	if not table.find(ItemsToNotify, Name) then
@@ -10962,7 +9552,6 @@ for Index, Name in pairs(ItemNames) do
 	end
 end
 table.sort(ItemsToNotify)
-
 Groupboxes.Visuals_Entities:AddDropdown("NotifyItemList", {
 	Text = "道具列表",
 	Values = ItemsToNotify,
@@ -10974,7 +9563,6 @@ Groupboxes.Visuals_Entities:AddDivider()
 Groupboxes.Visuals_Entities:AddToggle("NotifyLibraryCode", { Text = "图书馆密码提示", Default = false, Tooltip = "自动解出图书馆挂锁密码" })
 Groupboxes.Visuals_Entities:AddToggle("NotifyOxygen",      { Text = "氧气水平提示", Default = false, Tooltip = "显示剩余氧气量" })
 Groupboxes.Visuals_Entities:AddToggle("NotifyHasteTime",   { Text = "Haste 倒计时提示",   Default = false, Tooltip = "显示 Haste 刷新前的剩余时间" })
-
 Globals.LibraryCodeFound = false
 Toggles.NotifyLibraryCode:OnChanged(function(Value)
 	if Value then
@@ -10986,7 +9574,6 @@ Toggles.NotifyLibraryCode:OnChanged(function(Value)
 		end
 	end
 end)
-
 Groupboxes.Visuals_EntitySettings:AddToggle("EntityChatToggle", { Text = "聊天提示", Default = false, Tooltip = "实体刷新时在聊天框发送消息" })
 Groupboxes.Visuals_EntitySettings:AddInput("EntityChatMessage", { Text = "消息", Default = "spawned!", Numeric = false, Placeholder = "消息" })
 Groupboxes.Visuals_EntitySettings:AddDivider()
@@ -10997,15 +9584,12 @@ Groupboxes.Visuals_EntitySettings:AddToggle("NotifyKeepNotifications", { Text = 
 Groupboxes.Visuals_EntitySettings:AddButton({ Text = "测试通知", DoubleClick = false, Tooltip = "发送一条测试通知，查看当前通知样式", Func = function()
 	Functions.Notify({Title = "这是一条通知"})
 end})
-
 Groupboxes.Visuals_ESP          = Tabs.Visuals:AddRightTabbox("ESP / 设置")
 Groupboxes.Visuals_ESP_Toggles  = Groupboxes.Visuals_ESP:AddTab("ESP")
-
 Groupboxes.Visuals_ESP_Toggles:AddDropdown("ESPStylePreset", {
 	Text = "ESP风格", Values = { "Abysall", "MSP" }, Default = "Abysall",
 	Tooltip = "只换各类ESP的颜色与文字字体，不影响开关与勾选项"
 })
-
 local ItemESPChoices = {}
 do
 	local Seen = {}
@@ -11018,7 +9602,6 @@ do
 	table.insert(ItemESPChoices, "Green Herb")
 	table.sort(ItemESPChoices)
 end
-
 local ObjectiveESPChoices = {
 	"Door Key", "Electrical Key", "Generator Fuse", "Generator",
 	"Hint Book", "Hint Paper", "Fuse Breaker", "Time Lever", "Anchor",
@@ -11038,13 +9621,11 @@ Groupboxes.Visuals_ESP_Toggles:AddDropdown("ObjectiveESPOptions", {
 	AllowNull = true
 })
 Toggles.ObjectiveESPToggle:AddColorPicker("ObjectiveESPColor", { Text = "目标点", Default = Color3.fromRGB(0, 255, 0), Transparency = 0 })
-
 Groupboxes.Visuals_ESP_Toggles:AddToggle("DoorESPToggle", {
 	Text = "门", Default = false,
 	Tooltip = "显示所有门"
 })
 Toggles.DoorESPToggle:AddColorPicker("DoorESPColor", { Text = "门", Default = Color3.fromRGB(0, 200, 255), Transparency = 0 })
-
 local HidingSpotESPChoices = { "Closet", "Locker", "Hiding_Spot", "Hiding Spot", "Bed", "Double Bed", "Vent", "Dumpster" }
 Groupboxes.Visuals_ESP_Toggles:AddToggle("HidingSpotESPToggle", {
 	Text = "躲藏点", Default = false,
@@ -11058,12 +9639,10 @@ Groupboxes.Visuals_ESP_Toggles:AddDropdown("HidingSpotESPOptions", {
 	AllowNull = true
 })
 Toggles.HidingSpotESPToggle:AddColorPicker("HidingSpotESPColor", { Text = "躲藏点", Default = Color3.fromRGB(255, 170, 0), Transparency = 0 })
-
 Groupboxes.Visuals_ESP_Toggles:AddToggle("PlayerESPToggle", {
 	Text = "玩家", Default = false, Tooltip = "高亮其他玩家角色"
 })
 Toggles.PlayerESPToggle:AddColorPicker("PlayerESPColor", { Text = "玩家", Default = Color3.fromRGB(255, 255, 255), Transparency = 0 })
-
 local ChestESPChoices = { "Chest", "Locked Chest", "Toolbox", "Locked Toolbox", "Vine Chest", "Toolshed", "Locked Item Locker", "Mouse" }
 Groupboxes.Visuals_ESP_Toggles:AddToggle("ChestESPToggle", {
 	Text = "宝箱", Default = false,
@@ -11077,7 +9656,6 @@ Groupboxes.Visuals_ESP_Toggles:AddDropdown("ChestESPOptions", {
 	AllowNull = true
 })
 Toggles.ChestESPToggle:AddColorPicker("ChestESPColor", { Text = "宝箱", Default = Color3.fromRGB(255, 255, 0), Transparency = 0 })
-
 Groupboxes.Visuals_ESP_Toggles:AddToggle("ItemESPToggle", {
 	Text = "道具", Default = false,
 	Tooltip = "高亮可拾取道具，可在下方逐项勾选"
@@ -11090,7 +9668,6 @@ Groupboxes.Visuals_ESP_Toggles:AddDropdown("ItemESPOptions", {
 	AllowNull = true
 })
 Toggles.ItemESPToggle:AddColorPicker("ItemESPColor", { Text = "道具", Default = Color3.fromRGB(170, 0, 255), Transparency = 0 })
-
 local CurrencyESPChoices = { "Gold Pile", "Stardust Pile" }
 Groupboxes.Visuals_ESP_Toggles:AddToggle("CurrencyESPToggle", {
 	Text = "金币", Default = false,
@@ -11104,14 +9681,11 @@ Groupboxes.Visuals_ESP_Toggles:AddDropdown("CurrencyESPOptions", {
 	AllowNull = true
 })
 Toggles.CurrencyESPToggle:AddColorPicker("CurrencyESPColor", { Text = "货币", Default = Color3.fromRGB(255, 255, 0), Transparency = 0 })
-
 Groupboxes.Visuals_ESP_Toggles:AddDivider()
-
 Groupboxes.Visuals_ESP_Toggles:AddToggle("LadderESPToggle", {
 	Text = "梯子", Default = false, Tooltip = "高亮所有梯子（单一名称，无需勾选）"
 })
 Toggles.LadderESPToggle:AddColorPicker("LadderESPColor", { Text = "梯子", Default = Color3.fromRGB(3, 67, 71), Transparency = 0 })
-
 local MiscESPChoices = { "Garage Door", "Fire Alarm", "Shopping Cart", "Fish Tank", "Other" }
 Groupboxes.Visuals_ESP_Toggles:AddToggle("MiscESPToggle", {
 	Text = "杂项", Default = false,
@@ -11125,12 +9699,10 @@ Groupboxes.Visuals_ESP_Toggles:AddDropdown("MiscESPOptions", {
 	AllowNull = true
 })
 Toggles.MiscESPToggle:AddColorPicker("MiscESPColor", { Text = "杂项", Default = Color3.fromRGB(255, 255, 255), Transparency = 0 })
-
 Groupboxes.Visuals_ESP_Toggles:AddToggle("RiftDoorESPToggle", {
 	Text = "月光门", Default = false, Tooltip = "高亮月光之门（单一名称，无需勾选）"
 })
 Toggles.RiftDoorESPToggle:AddColorPicker("RiftDoorESPColor", { Text = "月光之门", Default = Color3.fromRGB(170, 0, 255), Transparency = 0 })
-
 Groupboxes.Visuals_ESP_Toggles:AddToggle("EntityESPToggle", {
 	Text = "实体", Default = false,
 	Tooltip = "高亮实体，在下方实体列表中逐项勾选"
@@ -11144,9 +9716,7 @@ Groupboxes.Visuals_ESP_Toggles:AddDropdown("EntityESPOptions", {
 	AllowNull = true
 })
 Toggles.EntityESPToggle:AddColorPicker("EntityESPColor", { Text = "实体", Default = Color3.fromRGB(255, 0, 0), Transparency = 0 })
-
 Groupboxes.Visuals_ESP_Settings = Groupboxes.Visuals_ESP:AddTab("设置")
-
 local function ESPChoiceSelected(OptionsKey, Label)
 	local Opt = Options[OptionsKey]
 	if not Opt or type(Opt.Value) ~= "table" or not Label then
@@ -11155,7 +9725,6 @@ local function ESPChoiceSelected(OptionsKey, Label)
 	local V = Opt.Value[Label]
 	return V ~= nil and V ~= false
 end
-
 local CategoryToggleMap = {
 	Objectives = "ObjectiveESPToggle",
 	Doors = "DoorESPToggle",
@@ -11178,7 +9747,6 @@ local CategoryOptionsMap = {
 	Misc = "MiscESPOptions",
 	Entities = "EntityESPOptions",
 }
-
 local function VisualESPEnabled(Category, ChoiceLabel)
 	local T = Toggles[CategoryToggleMap[Category]]
 	if not T or not T.Value then
@@ -11192,7 +9760,6 @@ local function VisualESPEnabled(Category, ChoiceLabel)
 	end
 	return true
 end
-
 local ObjectiveLabels = {
 	["DepotHalloween"] 		   = "Candy Magic",
 	["StairwellLockpickDoor"]  = "Garage Door",
@@ -11216,12 +9783,10 @@ local ObjectiveLabels = {
 	["MinesGateButton"]        = "Gate Button",
 	["GardenGateButton"]       = "Gate Button",
 }
-
 local ObjectiveFamilyFix = {
 	["BoxDeposit"] = "Box Deposit",
 	["Fih Tank"]   = "Fish Tank",
 }
-
 local function ApplyVisualESP_Objective()
 	for _, Object in Objects.Objectives do
 		local Family, Text, Target
@@ -11267,7 +9832,6 @@ Options.ObjectiveESPColor:OnChanged(function(Value)
 		Abysall.ESPLibrary:UpdateObjectColor(Object, Value)
 	end
 end)
-
 local function ApplyVisualESP_Door()
 	for _, Object in Objects.Doors do
 		if Toggles.DoorESPToggle.Value then
@@ -11281,7 +9845,6 @@ Toggles.DoorESPToggle:OnChanged(ApplyVisualESP_Door)
 Options.DoorESPColor:OnChanged(function(Value)
 	for _, Object in Objects.Doors do Abysall.ESPLibrary:UpdateObjectColor(Object, Value) end
 end)
-
 local HidingSpotLabels = {
 	Wardrobe = "Closet", ["Backdoor_Wardrobe"] = "Closet", Toolshed = "Closet",
 	RetroWardrobe = "Closet", ["Wardrobe-FOOLS26"] = "Closet",
@@ -11303,7 +9866,6 @@ Options.HidingSpotESPOptions:OnChanged(ApplyVisualESP_HidingSpot)
 Options.HidingSpotESPColor:OnChanged(function(Value)
 	for _, Object in Objects.HidingSpots do Abysall.ESPLibrary:UpdateObjectColor(Object, Value) end
 end)
-
 local function ApplyVisualESP_Player()
 	task.wait()
 	for _, Player in Services.Players:GetPlayers() do
@@ -11324,7 +9886,6 @@ Options.PlayerESPColor:OnChanged(function(Value)
 		end
 	end
 end)
-
 local ChestLabels = {
 	ChestBox = true, ChestBoxLocked = true, Toolbox = true, Toolbox_Locked = true,
 	Chest_Vine = "Vine Chest", Toolshed_Small = "Toolshed", Locker_Small_Locked = "Locked Item Locker", MouseHole = "Mouse"
@@ -11351,7 +9912,6 @@ Options.ChestESPOptions:OnChanged(ApplyVisualESP_Chest)
 Options.ChestESPColor:OnChanged(function(Value)
 	for _, Object in Objects.Chests do Abysall.ESPLibrary:UpdateObjectColor(Object, Value) end
 end)
-
 local function ApplyVisualESP_Item()
 	for _, Object in Objects.Items do
 		local Label = ItemNames[Object.Name] or (Object.Name == "Green_Herb" and "Green Herb")
@@ -11367,7 +9927,6 @@ Options.ItemESPOptions:OnChanged(ApplyVisualESP_Item)
 Options.ItemESPColor:OnChanged(function(Value)
 	for _, Object in Objects.Items do Abysall.ESPLibrary:UpdateObjectColor(Object, Value) end
 end)
-
 local function ApplyVisualESP_Currency()
 	for _, Object in Objects.Currency do
 		local Family, Text
@@ -11390,7 +9949,6 @@ Options.CurrencyESPOptions:OnChanged(ApplyVisualESP_Currency)
 Options.CurrencyESPColor:OnChanged(function(Value)
 	for _, Object in Objects.Currency do Abysall.ESPLibrary:UpdateObjectColor(Object, Value) end
 end)
-
 local function ApplyVisualESP_Ladder()
 	for _, Object in Objects.Ladders do
 		if Toggles.LadderESPToggle.Value then
@@ -11404,7 +9962,6 @@ Toggles.LadderESPToggle:OnChanged(ApplyVisualESP_Ladder)
 Options.LadderESPColor:OnChanged(function(Value)
 	for _, Object in Objects.Ladders do Abysall.ESPLibrary:UpdateObjectColor(Object, Value) end
 end)
-
 local function ApplyVisualESP_Misc()
 	for _, Object in Objects.Misc do
 		local Label = Object.Name
@@ -11430,7 +9987,6 @@ Options.MiscESPOptions:OnChanged(ApplyVisualESP_Misc)
 Options.MiscESPColor:OnChanged(function(Value)
 	for _, Object in Objects.Misc do Abysall.ESPLibrary:UpdateObjectColor(Object, Value) end
 end)
-
 local function ApplyVisualESP_RiftDoor()
 	for _, Object in Objects.RiftDoors do
 		if Toggles.RiftDoorESPToggle.Value then
@@ -11444,7 +10000,6 @@ Toggles.RiftDoorESPToggle:OnChanged(ApplyVisualESP_RiftDoor)
 Options.RiftDoorESPColor:OnChanged(function(Value)
 	for _, Object in Objects.RiftDoors do Abysall.ESPLibrary:UpdateObjectColor(Object, Value) end
 end)
-
 local EntityESPLabels = {
 	JeffTheKiller = "Jeff the Killer", GiggleCeiling = "Giggle",
 	Snare = "Snare", GrumbleRig = "Grumble",
@@ -11452,11 +10007,9 @@ local EntityESPLabels = {
 	LiveEntityBramble = "Bramble", Figure = "Figure", FigureRig = "Figure", FigureRagdoll = "Figure",
 	FakeDoor = "Dupe", DoorFake = "Dupe"
 }
-
 local NodeEntities = {
 	Rush = true, Bash = true, Scribbles = true, DronesStampede = true, Ambush = true, Eyes = true, Blitz = true, Lookman = true, ["A-60"] = true, ["A-120"] = true, Sally = true, ["Jeff The Killer"] = true, Monument = true, ["AR0xMBUSH"] = true, ["RNIUSHCG=="] = true
 }
-
 local function ApplyVisualESP_Entity()
 	for _, Object in Objects.Entities do
 		if Toggles.EntityESPToggle.Value then
@@ -11477,7 +10030,6 @@ Options.EntityESPOptions:OnChanged(ApplyVisualESP_Entity)
 Options.EntityESPColor:OnChanged(function(Value)
 	for _, Object in Objects.Entities do Abysall.ESPLibrary:UpdateObjectColor(Object, Value) end
 end)
-
 local ESPStyleSchemes = {
 	Abysall = {
 		Objective = Color3.fromRGB(0, 255, 0), Door = Color3.fromRGB(0, 200, 255),
@@ -11496,7 +10048,6 @@ local ESPStyleSchemes = {
 		Entity = Color3.fromRGB(255, 0, 0), Font = "RobotoCondensed",
 	},
 }
-
 local function SetESPStyleElement(El, V)
 	if El and type(El.SetValue) == "function" then
 		El:SetValue(V)
@@ -11504,7 +10055,6 @@ local function SetESPStyleElement(El, V)
 		El.Value = V
 	end
 end
-
 Options.ESPStylePreset:OnChanged(function(Value)
 	local Style
 	if type(Value) == "string" and ESPStyleSchemes[Value] then
@@ -11523,7 +10073,6 @@ Options.ESPStylePreset:OnChanged(function(Value)
 			end
 		end)
 	end
-
 	ApplyStyleColor("ObjectiveESPColor",  function() return Objects.Objectives end,  Scheme.Objective)
 	ApplyStyleColor("DoorESPColor",       function() return Objects.Doors end,       Scheme.Door)
 	ApplyStyleColor("HidingSpotESPColor", function() return Objects.HidingSpots end, Scheme.HidingSpot)
@@ -11535,7 +10084,6 @@ Options.ESPStylePreset:OnChanged(function(Value)
 	ApplyStyleColor("MiscESPColor",       function() return Objects.Misc end,        Scheme.Misc)
 	ApplyStyleColor("RiftDoorESPColor",   function() return Objects.RiftDoors end,   Scheme.RiftDoor)
 	ApplyStyleColor("EntityESPColor",     function() return Objects.Entities end,    Scheme.Entity)
-
 	pcall(function() Abysall.ESPLibrary:SetFont(Enum.Font[Scheme.Font]) end)
 	pcall(function() SetESPStyleElement(Options.ESPTextFont, Scheme.Font) end)
 	local Appliers = {
@@ -11548,7 +10096,6 @@ Options.ESPStylePreset:OnChanged(function(Value)
 		pcall(Fn)
 	end
 end)
-
 Groupboxes.Visuals_ESP_Settings:AddToggle("ESPRainbow",     { Text = "彩虹效果", Default = false, Tooltip = "让ESP目标呈现彩虹变色" })
 Groupboxes.Visuals_ESP_Settings:AddToggle("ESPShowDistance",{ Text = "显示距离",  Default = true,  Tooltip = "显示你与目标之间的距离" })
 Groupboxes.Visuals_ESP_Settings:AddDivider()
@@ -11571,7 +10118,6 @@ Groupboxes.Visuals_ESP_Settings:AddToggle("ESPTracersToggle",    { Text = "启�
 Groupboxes.Visuals_ESP_Settings:AddDivider()
 Groupboxes.Visuals_ESP_Settings:AddSlider("ESPArrowsRadius",     { Text = "箭头半径", Min = 100, Max = 500, Default = 250, Rounding = 0, Compact = true })
 Groupboxes.Visuals_ESP_Settings:AddToggle("ESPArrowsToggle",     { Text = "启用箭头", Default = false, Tooltip = "显示指向屏幕外目标的箭头" })
-
 Abysall.ESPLibrary:SetRainbow(false)
 Abysall.ESPLibrary:SetShowDistance(true)
 Abysall.ESPLibrary:SetFillTransparency(0.75)
@@ -11588,7 +10134,6 @@ Abysall.ESPLibrary:SetTracerOrigin("Bottom")
 Abysall.ESPLibrary:SetArrows(false)
 Abysall.ESPLibrary:SetArrowRadius(250)
 Abysall.ESPLibrary:SetDistanceSizeRatio(0.8)
-
 Toggles.ESPRainbow:OnChanged(function(V)        Abysall.ESPLibrary:SetRainbow(V) end)
 Toggles.ESPShowDistance:OnChanged(function(V)   Abysall.ESPLibrary:SetShowDistance(V) end)
 Options.ESPFillTransparency:OnChanged(function(V)        Abysall.ESPLibrary:SetFillTransparency(V) end)
@@ -11604,21 +10149,18 @@ Options.ESPTracersOrigin:OnChanged(function(V)   Abysall.ESPLibrary:SetTracerOri
 Options.ESPTracerThickness:OnChanged(function(V) Abysall.ESPLibrary:SetTracerSize(V) end)
 Toggles.ESPArrowsToggle:OnChanged(function(V)    Abysall.ESPLibrary:SetArrows(V) end)
 Options.ESPArrowsRadius:OnChanged(function(V)    Abysall.ESPLibrary:SetArrowRadius(V) end)
-
 Tabs.Floors:UpdateWarningBox({
 	Visible = true,
 	Title = "兼容性提示",
 	Text = "红色标记的功能在当前楼层不生效",
 })
 Groupboxes.Floors_Automation = Tabs.Floors:AddRightGroupbox("自动化")
-
 Groupboxes.Floors_Automation:AddToggle("SkipSeekMines", {
 	Text = "跳过 Seek 追逐战（矿井）",
 	Default = false,
 	Tooltip = "跳过整个 Seek 追逐战",
 	Risky = Floor ~= "Mines"
 })
-
 Toggles.SkipSeekMines:OnChanged(function(Value)
 	if Value then
 		if Floor ~= "Mines" then
@@ -11626,55 +10168,41 @@ Toggles.SkipSeekMines:OnChanged(function(Value)
 		end
 		task.spawn(function()
 			local MinesSkipSeekCurrentRooms
-
 			repeat
 				if not Toggles.SkipSeekMines.Value then
 					return
 				end
-
 				MinesSkipSeekCurrentRooms = workspace:FindFirstChild("CurrentRooms")
 				task.wait()
 			until MinesSkipSeekCurrentRooms
-
 			local MinesSkipSeekStartRoom
-
 			repeat
 				if not Toggles.SkipSeekMines.Value then
 					return
 				end
-
 				MinesSkipSeekCurrentRooms = workspace:FindFirstChild("CurrentRooms")
-
 				if MinesSkipSeekCurrentRooms then
 					MinesSkipSeekStartRoom = MinesSkipSeekCurrentRooms:FindFirstChild("42")
 				end
-
 				task.wait()
 			until MinesSkipSeekStartRoom
-
 			local MinesSkipSeekStartDoor
-
 			repeat
 				if not Toggles.SkipSeekMines.Value then
 					return
 				end
-
 				MinesSkipSeekStartDoor = MinesSkipSeekStartRoom:FindFirstChild("Door", true)
 				task.wait()
 			until MinesSkipSeekStartDoor
-
 			repeat
 				if not Toggles.SkipSeekMines.Value then
 					return
 				end
-
 				task.wait()
 			until MinesSkipSeekStartDoor:GetAttribute("Opened") == true
-
 			if Character and Character:GetAttribute("Minecarting") == true then
 				Character:SetAttribute("Minecarting", false)
 			end
-
 			for _, MinesSkipSeekRoomNumber in ipairs({
 				43, 44, 45, 46, 47, 48, 49,
 				78, 79, 80, 81, 82, 83
@@ -11682,77 +10210,57 @@ Toggles.SkipSeekMines:OnChanged(function(Value)
 				if not Toggles.SkipSeekMines.Value then
 					return
 				end
-
 				local MinesSkipSeekRoom
-
 				repeat
 					if not Toggles.SkipSeekMines.Value then
 						return
 					end
-
 					MinesSkipSeekCurrentRooms = workspace:FindFirstChild("CurrentRooms")
-
 					if MinesSkipSeekCurrentRooms then
 						MinesSkipSeekRoom = MinesSkipSeekCurrentRooms:FindFirstChild(
 							tostring(MinesSkipSeekRoomNumber)
 						)
 					end
-
 					task.wait()
 				until MinesSkipSeekRoom
-
 				local MinesSkipSeekDoor
-
 				repeat
 					if not Toggles.SkipSeekMines.Value then
 						return
 					end
-
 					MinesSkipSeekDoor = MinesSkipSeekRoom:FindFirstChild("Door", true)
 					task.wait()
 				until MinesSkipSeekDoor
-
 				repeat
 					if not Toggles.SkipSeekMines.Value then
 						return
 					end
-
 					if Character then
 						Character:PivotTo(MinesSkipSeekDoor:GetPivot())
 					end
-
 					task.wait()
 				until MinesSkipSeekDoor:GetAttribute("Opened") == true
-
 				if MinesSkipSeekRoomNumber == 49 or MinesSkipSeekRoomNumber == 83 then
 					if not Character then
 						return
 					end
-
 					local MinesSkipSeekVoidPivot = Character:GetPivot()
 					MinesSkipSeekVoidPivot = MinesSkipSeekVoidPivot + Vector3.new(0, -1000, 0)
-
 					task.wait(0.3)
-
 					for MinesSkipSeekVoidCount = 1, 12 do
 						Character:PivotTo(MinesSkipSeekVoidPivot)
 					end
-
 					for MinesSkipSeekVoidCount = 1, 12 do
 						Character:PivotTo(MinesSkipSeekVoidPivot)
 					end
-
 					for MinesSkipSeekVoidCount = 1, 12 do
 						Character:PivotTo(MinesSkipSeekVoidPivot)
 					end
-
 					task.wait(0.3)
-
 					for MinesSkipSeekVoidCount = 1, 6 do
 						Character:PivotTo(MinesSkipSeekVoidPivot)
 					end
 				end
-
 				if MinesSkipSeekRoomNumber == 83 then
 					return
 				end
@@ -11760,7 +10268,6 @@ Toggles.SkipSeekMines:OnChanged(function(Value)
 		end)
 	end
 end)
-
 Groupboxes.Floors_Automation:AddToggle("AutoSteerMinecart", {
 	Text = "自动矿车", Default = false, Tooltip = "自动完成矿车追逐",
 	Disabled = not Functions.CheckCompatability({"require"}), DisabledTooltip = Globals.IncompatibleMessage
@@ -11782,7 +10289,6 @@ Groupboxes.Floors_Automation:AddToggle("RoomsAutoWalkSpoofFootsteps", {
     Text = "伪装脚步声", Default = false, Tooltip = "让其他逻辑看起来像在正常行走",
     Disabled = not Functions.CheckCompatability({"hookmetamethod", "newcclosure", "getnamecallmethod"}), DisabledTooltip = Globals.IncompatibleMessage
 })
-
 Toggles.RoomsAutoWalk:OnChanged(function()
 	for _, Object in Globals.RoomsNodesFolder:GetChildren() do
 		if Object.Name == "PathNode" then Object:Destroy() end
@@ -11799,7 +10305,6 @@ Options.RoomsAutoWalkShowPathColor:OnChanged(function(Value)
 		if Object.Name == "PathNode" then Object.Color = Value end
 	end
 end)
-
 Functions.RoomsAutoWalk = {}
 Functions.RoomsAutoWalk.GetNearestHidingSpot = function()
 	local Nearest = { Distance = math.huge, Object = nil }
@@ -11817,7 +10322,6 @@ Functions.RoomsAutoWalk.GetNearestHidingSpot = function()
 	end
 	return Nearest.Object
 end
-
 local RoomsEntityList = { "RushMoving","AmbushMoving","BackdoorRush","A60","A120","CustomEntity","GlitchRush","GlitchAmbush" }
 Functions.RoomsAutoWalk.GetPathfindTarget = function()
 	for _, Object in Services.Workspace:GetChildren() do
@@ -11832,26 +10336,21 @@ Functions.RoomsAutoWalk.GetPathfindTarget = function()
 	end
 	return CurrentRooms[tostring(LatestRoom.Value)]:FindFirstChild("RoomExit")
 end
-
 Connections.RoomsAutoWalkHandler = Services.RunService.Heartbeat:Connect(function()
 	if Floor ~= "Rooms" or not Toggles.RoomsAutoWalk.Value or Globals.RoomsAutoWalkActive or not CollisionPart or LatestRoom.Value >= 1000 then return end
 	Globals.RoomsAutoWalkActive = true
-
 	local Path = Services.PathfindingService:CreatePath({
 		AgentCanJump = true, AgentCanClimb = false, WaypointSpacing = 4,
 		AgentRadius = 1.5, AgentHeight = 1.5, Costs = { StuckPart = 8 }
 	})
-
 	if Toggles.RoomsAutoWalkIgnoreA60.Value and not Toggles.PositionSpoof.Value then
 		Toggles.PositionSpoof:SetValue(true)
 	end
-
 	local TargetPart = Functions.RoomsAutoWalk.GetPathfindTarget()
 	if not TargetPart then
 		Globals.RoomsAutoWalkActive = false
 		return
 	end
-
 	local TargetPosition
 	if TargetPart.Name == "RoomExit" then
 		TargetPosition = TargetPart.Position
@@ -11861,37 +10360,30 @@ Connections.RoomsAutoWalkHandler = Services.RunService.Heartbeat:Connect(functio
 		end
 		TargetPosition = TargetPart.PrimaryPart.Position
 	end
-
 	if CollisionPart.Anchored and not TargetPart:FindFirstChild("HidePrompt") then
 		Character:SetAttribute("Hiding", true)
 		RemotesFolder.CamLock:FireServer()
 		Character:SetAttribute("Hiding", false)
 	end
-	-- DontGroup
 	local CurrentRoom = CurrentRooms[tostring(LatestRoom.Value)]
 	if CurrentRoom:FindFirstChild("Door") then
 		CurrentRoom.Door.Door.CanCollide = false
 	end
-
 	if not TargetPosition or LocalPlayer:DistanceFromCharacter(TargetPosition) >= 750 then
 		Globals.RoomsAutoWalkActive = false
 		return
 	end
-
 	Path:ComputeAsync(CollisionPart.Position, TargetPosition)
 	local Waypoints = Path:GetWaypoints()
-
 	if #Waypoints == 0 then
 		local RoomExit = CurrentRoom:FindFirstChild("RoomExit")
 		if RoomExit then Humanoid:MoveTo(RoomExit.Position) end
 		Globals.RoomsAutoWalkActive = false
 		return
 	end
-
 	for _, Node in Globals.RoomsNodesFolder:GetChildren() do
 		if Node.Name == "PathNode" then Node:Destroy() end
 	end
-
 	for _, Waypoint in Waypoints do
 		local Block = Instance.new("Part", Globals.RoomsNodesFolder)
 		Block.Transparency = Toggles.RoomsAutoWalkShowPathToggle.Value and 0.5 or 1
@@ -11904,17 +10396,13 @@ Connections.RoomsAutoWalkHandler = Services.RunService.Heartbeat:Connect(functio
 		Block.Color = Options.RoomsAutoWalkShowPathColor.Value
 		Block.Material = Enum.Material.Neon
 	end
-
 	local Stuck = false
 	for _, Waypoint in Waypoints do
 		if Stuck or not Toggles.RoomsAutoWalk.Value then break end
-
 		local Finished = false
 		local Start = tick()
-
 		local StepConnection = Services.RunService.RenderStepped:Connect(function()
 			if Stuck or not Toggles.RoomsAutoWalk.Value then Finished = true return end
-
 			local NewTarget = Functions.RoomsAutoWalk.GetPathfindTarget()
 			if NewTarget and NewTarget:FindFirstChild("HidePrompt") and not TargetPart:FindFirstChild("HidePrompt") then
 				Finished = true return
@@ -11931,7 +10419,6 @@ Connections.RoomsAutoWalkHandler = Services.RunService.Heartbeat:Connect(functio
 			if LocalPlayer:DistanceFromCharacter(FlatPos) < 5 then Finished = true end
 			Humanoid:MoveTo(Waypoint.Position)
 		end)
-
 		while not Finished do
 			if tick() - Start > Options.RoomsAutoWalkPathfindTimeout.Value then
 				local StuckBlock = Instance.new("Part", Globals.RoomsNodesFolder)
@@ -11952,18 +10439,14 @@ Connections.RoomsAutoWalkHandler = Services.RunService.Heartbeat:Connect(functio
 		StepConnection:Disconnect()
 		Humanoid:MoveTo(RootPart.Position)
 	end
-
 	Globals.RoomsAutoWalkActive = false
 end)
-
 Connections.RoomsHandler = CurrentRooms.ChildAdded:Connect(function(Room)
 	for _, Object in Globals.RoomsNodesFolder:GetChildren() do
 		if Object.Name == "StuckPart" then Object:Destroy() end
 	end
-
 	if Room:GetAttribute("RawName") and string.find(Room:GetAttribute("RawName"), "Eyestalk") then
         local PreviousNode = nil
-
 		local function CreateEyestalkNode(WaypointPos)
 			local NewNode = Instance.new("Part")
 			NewNode.Size = Vector3.one
@@ -11973,10 +10456,8 @@ Connections.RoomsHandler = CurrentRooms.ChildAdded:Connect(function(Room)
 			NewNode.Position = WaypointPos
 			NewNode.CanCollide = false
 			NewNode.Name = "SeekLightNode"
-
 			local PrevNode = PreviousNode or NewNode
 			PreviousNode = NewNode
-
 			local NewBeam = Instance.new("Beam")
 			NewBeam.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Options.ShowEyestalkPathColor.Value), ColorSequenceKeypoint.new(1, Options.ShowEyestalkPathColor.Value) })
 			NewBeam.FaceCamera = true
@@ -11986,22 +10467,17 @@ Connections.RoomsHandler = CurrentRooms.ChildAdded:Connect(function(Room)
 			NewBeam.LightInfluence = 0
 			NewBeam.LightEmission = 0
 			NewBeam.Enabled = true
-
 			local Vis = Toggles.ShowEyestalkPathToggle.Value and 0 or 1
 			NewBeam.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, Vis), NumberSequenceKeypoint.new(1, Vis) })
 			NewBeam.Parent = Globals.SeekNodesFolder
-
 			local A0 = Instance.new("Attachment", NewNode)
 			local A1 = Instance.new("Attachment", PrevNode)
 			NewBeam.Attachment0 = A0
 			NewBeam.Attachment1 = A1
-
 			table.insert(Objects.EyestalkHighlights, NewBeam)
 		end
-
 		Room:WaitForChild("RoomEntrance", 9e9)
 		Room:WaitForChild("RoomExit", 9e9)
-
 		while not Room:GetAttribute("PathFound") do
 			if Toggles.ShowEyestalkPathToggle.Value then
 				local EyePath = game:GetService("PathfindingService"):CreatePath({
@@ -12021,7 +10497,6 @@ Connections.RoomsHandler = CurrentRooms.ChildAdded:Connect(function(Room)
 		end
 	end
 end)
-
 Groupboxes.Floors_Completion = Tabs.Floors:AddRightGroupbox("自动")
 Groupboxes.Floors_Completion:AddButton({
     Text = "自动完成200门水坝",
@@ -12031,14 +10506,12 @@ Groupboxes.Floors_Completion:AddButton({
             Functions.Notify({Title = "必须在房间 200 才能执行此操作"})
             return
         end
-
 		local IsCutscene = false
 		local CutsceneConnection = RemotesFolder.Cutscene.OnClientEvent:Connect(function()
 			IsCutscene = true
 			task.wait(7)
 			IsCutscene = false
 		end)
-
         local function GetNextPump()
             local Highest = {
                 Height = -69420,
@@ -12054,27 +10527,21 @@ Groupboxes.Floors_Completion:AddButton({
             end
             return Highest.Object
         end
-
         local function HandlePump(Pump)
-
             while task.wait(0.1) do
 				if IsCutscene then
 					continue
 				end
-
                 Character:PivotTo(Pump:GetPivot())
-
                 local Prompt = Pump:FindFirstChild("ValvePrompt", true)
                 if Prompt then
                     Functions.ForceFirePrompt(Prompt)
                 end
-
                 if Pump:GetAttribute("BCNK_Completed") then
                     break
                 end
             end
         end
-
         Functions.Notify({Title = "正在尝试完成水阀", Body = "请稍候"})
         while task.wait(0.1) do
             local Pump = GetNextPump()
@@ -12087,7 +10554,6 @@ Groupboxes.Floors_Completion:AddButton({
         Functions.Notify({Title = "水阀已全部完成"})
     end
 })
-
 Groupboxes.Floors_Completion:AddButton({
     Text = "自动完成Cringle",
     Tooltip = "立即完成该任务",
@@ -12098,14 +10564,12 @@ Groupboxes.Floors_Completion:AddButton({
         end
     end
 })
-
 Groupboxes.Floors_Visuals = Tabs.Floors:AddLeftGroupbox("视觉")
 Groupboxes.Floors_Visuals:AddToggle("ShowSeekPathToggle", {
 	Text = "显示 Seek 路径", Default = false, Tooltip = "在 Seek 追逐中显示正确路线",
 	Risky = Floor ~= "Mines"
 })
 Toggles.ShowSeekPathToggle:AddColorPicker("ShowSeekPathColor", { Text = "Seek 路径", Default = Color3.fromRGB(0, 255, 0), Transparency = 0 })
-
 local function UpdateBeamVisibility(BeamTable, ColorKey, Visible)
 	local Vis = Visible and 0 or 1
 	local Seq = NumberSequence.new({ NumberSequenceKeypoint.new(0, Vis), NumberSequenceKeypoint.new(1, Vis) })
@@ -12115,10 +10579,8 @@ local function UpdateBeamColor(BeamTable, Value)
 	local Seq = ColorSequence.new({ ColorSequenceKeypoint.new(0, Value), ColorSequenceKeypoint.new(1, Value) })
 	for _, Beam in BeamTable do Beam.Color = Seq end
 end
-
 Toggles.ShowSeekPathToggle:OnChanged(function(V)  UpdateBeamVisibility(Objects.SeekHighlights, "ShowSeekPathColor", V) end)
 Options.ShowSeekPathColor:OnChanged(function(V)   UpdateBeamColor(Objects.SeekHighlights, V) end)
-
 Groupboxes.Floors_Visuals:AddToggle("ShowEyestalkPathToggle", {
 	Text = "显示 Eyestalk 路径", Default = false, Tooltip = "在 Eyestalk 追逐中显示正确路线",
 	Risky = Floor ~= "Garden"
@@ -12126,7 +10588,6 @@ Groupboxes.Floors_Visuals:AddToggle("ShowEyestalkPathToggle", {
 Toggles.ShowEyestalkPathToggle:AddColorPicker("ShowEyestalkPathColor", { Text = "Eyestalk 路径", Default = Color3.fromRGB(0, 255, 0), Transparency = 0 })
 Toggles.ShowEyestalkPathToggle:OnChanged(function(V) UpdateBeamVisibility(Objects.EyestalkHighlights, "ShowEyestalkPathColor", V) end)
 Options.ShowEyestalkPathColor:OnChanged(function(V)  UpdateBeamColor(Objects.EyestalkHighlights, V) end)
-
 Groupboxes.Floors_Bypass = Tabs.Floors:AddLeftGroupbox("绕过")
 Groupboxes.Floors_Bypass:AddToggle("RemoveSeekTrigger", {
 	Text = "删除 Seek 触发器", Default = false, Tooltip = "禁用 Seek 追逐触发器",
@@ -12150,7 +10611,6 @@ Groupboxes.Floors_Bypass:AddDivider()
 Groupboxes.Floors_Bypass:AddToggle("RemoveBasementGate",  { Text = "移除地下室闸门",   Default = false, Tooltip = "移除地下室房间的闸门",            Risky = not (Floor == "Fools" or Floor == "OldHotel") })
 Groupboxes.Floors_Bypass:AddToggle("RemovePaintingsDoor", { Text = "移除油画房石门",  Default = false, Tooltip = "移除油画房的壁炉门", Risky = not (Floor == "Fools" or Floor == "OldHotel") })
 Groupboxes.Floors_Bypass:AddToggle("RemoveSkeletonDoor",  { Text = "移除骷髅门",   Default = false, Tooltip = "移除医务室的骷髅门",    Risky = Floor ~= "Fools" })
-
 local ObstructionNames = { ThingToOpen = "RemoveBasementGate", MovingDoor = "RemovePaintingsDoor", Wax_Door = "RemoveSkeletonDoor" }
 for ObjName, ToggleName in ObstructionNames do
 	Toggles[ToggleName]:OnChanged(function(Value)
@@ -12161,7 +10621,6 @@ for ObjName, ToggleName in ObstructionNames do
 		end
 	end)
 end
-
 Groupboxes.Floors_Farming = Tabs.Floors:AddLeftGroupbox("刷取旋钮（已被屏蔽）")
 Groupboxes.Floors_Farming:AddToggle("KnobFarm", {
     Text = "旋钮刷取",
@@ -12169,7 +10628,6 @@ Groupboxes.Floors_Farming:AddToggle("KnobFarm", {
     Tooltip = "自动刷旋钮，反复死亡并复活",
 	Risky = Floor ~= "Ballz",
 })
-
 Groupboxes.Floors_Farming:AddButton({
     Text = "开始旋钮刷取",
     Tooltip = "开始刷旋钮，金币足够时点击此按钮",
@@ -12178,19 +10636,16 @@ Groupboxes.Floors_Farming:AddButton({
 			Functions.Notify({Title = "必须在房间 0 才能使用此功能"})
 			return
 		end
-
-		if LocalPlayer.PlayerGui:FindFirstChild("TopbarUI") then 
+		if LocalPlayer.PlayerGui:FindFirstChild("TopbarUI") then
 			local GoldCount = LocalPlayer.PlayerGui.TopbarUI.Topbar.StatsTopbarHandler.StatModules.Gold.GoldVal
 			if GoldCount.Value <= 0 then
 				Functions.Notify({Title = "必须有金币才能执行此操作"})
 				return
 			end
 		end
-
         Globals.KnobFarmStarted = true
     end
 })
-
 Groupboxes.Floors_Farming:AddDivider()
 Groupboxes.Floors_Farming:AddButton({
 	Text = "开始死亡刷取",
@@ -12199,7 +10654,6 @@ Groupboxes.Floors_Farming:AddButton({
 	Func = function()
 		__DeathFarm()
 	end,
-
 	Disabled = not Functions.CheckCompatability({"fireproximityprompt", "firesignal"}),
 	DisabledTooltip = Globals.ImcompatibleMessage
 })
@@ -12213,11 +10667,9 @@ Groupboxes.Floors_Farming:AddButton({
 		]==])
 		Library:Notify("Loadstring 已复制到剪贴板")
 	end,
-
 	Disabled = not Functions.CheckCompatability({"fireproximityprompt", "firesignal"}),
 	DisabledTooltip = Globals.ImcompatibleMessage
 })
-
 Toggles.KnobFarm:OnChanged(function(Value)
     if Value then
         Functions.Notify({Title = "请先收集一些金币", Body = "准备好后点击「开始旋钮刷取」"})
@@ -12225,7 +10677,6 @@ Toggles.KnobFarm:OnChanged(function(Value)
 		Globals.KnobFarmStarted = false
     end
 end)
-
 Globals.KnobFarmActive = false
 Globals.KnobFarmStarted = false
 Connections.KnobFarm = Services.RunService.Heartbeat:Connect(function()
@@ -12248,7 +10699,6 @@ Connections.KnobFarm = Services.RunService.Heartbeat:Connect(function()
 		end
 	end
 end)
-
 local MainHook
 local OtherHook
 if Functions.CheckCompatability({"hookmetamethod", "newcclosure", "getnamecallmethod"}) then
@@ -12256,18 +10706,15 @@ if Functions.CheckCompatability({"hookmetamethod", "newcclosure", "getnamecallme
 		local Args = { ... }
 		if Abysall and Abysall.Environment then
 			local Method = Abysall.Environment.getnamecallmethod()
-
 			if Self.Name == "Crouch" and Method == "FireServer" then
 				if Toggles.CrouchSpoof.Value or Toggles.PositionSpoof.Value then
 					Args[1] = true
 				end
 				Args[2] = true
 			end
-
 			if Self.Name == "ClutchHeartbeat" and Method == "FireServer" and Toggles.AutoHeartbeatMinigame.Value or Self.Name == "HideMonster" and Method == "FireServer" and Toggles.AutoHeartbeatMinigame.Value then
 				return
 			end
-
 			if Self.Name == "MotorReplication" and Method == "FireServer" then
 				local DoBypass = (Toggles.BypassEyes.Value and Globals.IsEyes) or (Toggles.BypassLookman.Value and Globals.IsLookman)
 				if DoBypass then
@@ -12281,24 +10728,19 @@ if Functions.CheckCompatability({"hookmetamethod", "newcclosure", "getnamecallme
 		end
 		return MainHook(Self, table.unpack(Args))
 	end))
-
     OtherHook = Abysall.Environment.hookmetamethod(game, "__index", Abysall.Environment.newcclosure(function(Self, Property)
         local Real = OtherHook(Self, Property)
-
         if Property == "MoveDirection" and Self == Humanoid and Globals.RoomsAutoWalkActive and Toggles.RoomsAutoWalkSpoofFootsteps.Value and Floor == "Rooms" and not Character:GetAttribute("Hiding") then
             return RootPart.CFrame.LookVector
         end
-        
         return Real
     end))
 end
-
 if Services.ReplicatedStorage:FindFirstChild("ModulesClient") then
 	ClientModules = Services.ReplicatedStorage.ModulesClient
 else
 	ClientModules = Services.ReplicatedStorage.ClientModules
 end
-
 Modules = {
 	Glitch         = ClientModules.EntityModules.Glitch,
 	Shade          = ClientModules.EntityModules.Shade,
@@ -12309,7 +10751,6 @@ Modules = {
 	Dread          = nil,
 	GlitchScreech  = nil,
 }
-
 local CharacterOldConnectionKeys = {
 	"MainHandler", "JumpHandler", "SlideHandler", "LibraryCodeHandler1", "LibraryCodeHandler2",
 	"OxygenConnection", "AnimationHandler", "AutoHideConnection", "AutoReviveHandler",
@@ -12317,7 +10758,6 @@ local CharacterOldConnectionKeys = {
 	"AutoSteerMinecartDuckHandler", "AutoSolveAnchorsConnection", "InfiniteJumpsConnection1", "InfiniteJumpsConnection2",
 	"FootstepHandler"
 }
-
 Globals.IsTyping = false
 Connections.TextBoxConnection1 = Services.UserInputService.TextBoxFocused:Connect(function()
 	Globals.IsTyping = true
@@ -12325,7 +10765,6 @@ end)
 Connections.TextBoxConnection2 = Services.UserInputService.TextBoxFocusReleased:Connect(function()
 	Globals.IsTyping = false
 end)
-
 Functions.HandleCharacter = function(NewCharacter)
 	for _, Key in CharacterOldConnectionKeys do
 		if Connections[Key] then
@@ -12333,54 +10772,42 @@ Functions.HandleCharacter = function(NewCharacter)
 			Connections[Key] = nil
 		end
 	end
-
 	while not LocalPlayer.PlayerGui:FindFirstChild("MainUI") do
 		task.wait()
 	end
-
 	Character = NewCharacter
 	Humanoid = NewCharacter:WaitForChild("Humanoid", 9e9)
 	RootPart = NewCharacter:FindFirstChild("HumanoidRootPart")
 	Camera   = Services.Workspace.CurrentCamera
-
 	Globals.OldCamera = Camera
 	Globals.MainUI = LocalPlayer.PlayerGui.MainUI
-
 	Collision = NewCharacter:WaitForChild("Collision")
 	CollisionPart  = NewCharacter:FindFirstChild("CollisionPart") or NewCharacter:FindFirstChild("Collision")
 	CollisionClone = Collision:Clone()
 	CollisionClone.Parent = NewCharacter
 	CollisionClone.Name = "CollisionClone"
 	CollisionClone.Massless = true
-
 	CollisionPartClone = CollisionPart:Clone()
 	CollisionPartClone.Parent = NewCharacter
 	CollisionPartClone.Name = "CollisionPartClone"
 	CollisionPartClone.CanCollide = false
 	CollisionPartClone.Massless = true
-
 	if CollisionPartClone:FindFirstChild("CollisionCrouch") then
 		CollisionPartClone.CollisionCrouch:Destroy()
 	end
-
 	Character:SetAttribute("SpeedBoost", 0)
 	Character:SetAttribute("SpeedBoostBehind", 0)
 	Character:SetAttribute("SpeedBoostExtra", 0)
-
 	OldJump  = NewCharacter:GetAttribute("CanJump")
 	OldSlide = NewCharacter:GetAttribute("CanSlide")
-
 	if Toggles.EnableCharacterJump.Value  then Character:SetAttribute("CanJump",  true) end
 	if Toggles.EnableCharacterSlide.Value then Character:SetAttribute("CanSlide", true) end
-
 	if Functions.CheckCompatability({"require"}) then
 		Main_Game = Abysall.Environment.require(Globals.MainUI.Initiator.Main_Game)
 	end
-
 	if Main_Game and Toggles.RemoveCameraBobbing.Value then
 		Main_Game.spring.Speed = 9e9
 	end
-
 	if Main_Game and Functions.CheckCompatability({"require"}) then
 		local Controls = require(LocalPlayer.PlayerScripts.PlayerModule):GetControls()
 		local OriginalGetMoveVector = Controls.GetMoveVector
@@ -12396,13 +10823,11 @@ Functions.HandleCharacter = function(NewCharacter)
 			return OriginalGetMoveVector(...)
 		end
 	end
-
 	Globals.AutoMinecartDucked = false
 	Globals.LastDuck = tick()
 	Connections.AutoSteerMinecartDuckHandler = Services.RunService.Heartbeat:Connect(function()
 		if not Toggles.AutoSteerMinecart.Value or not Functions.GetMinecart() or tick() - Globals.LastDuck < 0.1 then return end
 		Globals.NearestTurnNode = Functions.GetNearestTurnNode()
-
 		if not Globals.AutoMinecartDucked and Functions.GetNearestDuckBoard() then
 			Main_Game.crouch(true)
 			Globals.AutoMinecartDucked = true
@@ -12417,20 +10842,16 @@ Functions.HandleCharacter = function(NewCharacter)
 		end
 		Globals.LastDuck = tick()
 	end)
-
 	Globals.AnticheatDisabled = false
-
 	local UIModules = Globals.MainUI.Initiator.Main_Game.RemoteListener.Modules
 	Modules.A90             = UIModules:FindFirstChild("A90")
 	Modules.Screech         = UIModules.Screech
 	Modules.Dread           = UIModules:FindFirstChild("Dread")
 	Modules.SpiderJumpscare = UIModules.SpiderJumpscare
-
 	if Toggles.RemoveScreech.Value    then Modules.Screech.Name = "Screech_Disabled" print ("screech gone") end
 	if Toggles.RemoveA90.Value and Modules.A90   then Modules.A90.Name = "A90_Disabled" end
 	if Toggles.RemoveDread.Value and Modules.Dread then Modules.Dread.Name = "Dread_Disabled" end
 	if Toggles.DisableTimothyJumpscare.Value then Modules.SpiderJumpscare.Name = "SpiderJumpscare_Disabled" end
-
 	if Toggles.DisableHideVignette.Value then
 		local Vignette = Globals.MainUI:FindFirstChild("HideVignette") or Globals.MainUI.MainFrame:FindFirstChild("HideVignette")
 		if Vignette then Vignette.Image = "Disabled" end
@@ -12463,7 +10884,6 @@ Functions.HandleCharacter = function(NewCharacter)
             end
         end
     end
-
 	CustomPhysics = PhysicalProperties.new(
 		100,
 		RootPart.CustomPhysicalProperties.Friction,
@@ -12479,7 +10899,6 @@ Functions.HandleCharacter = function(NewCharacter)
 			end
 		end
 	end
-
 	Connections.LibraryCodeHandler1 = LocalPlayer.PlayerGui.PermUI.Hints.ChildAdded:Connect(function()
 		if Toggles.NotifyLibraryCode.Value then
 			local Code = Functions.GetLibraryCode()
@@ -12490,7 +10909,6 @@ Functions.HandleCharacter = function(NewCharacter)
 			end
 		end
 	end)
-
 	Connections.LibraryCodeHandler2 = Character.ChildAdded:Connect(function(Child)
 		if (Child.Name == "LibraryHintPaper" or Child.Name == "LibraryHintPaperHard") and Toggles.NotifyLibraryCode.Value then
 			local Code = Functions.GetLibraryCode()
@@ -12501,13 +10919,11 @@ Functions.HandleCharacter = function(NewCharacter)
 			end
 		end
 	end)
-
 	Connections.FootstepHandler = Character.ChildAdded:Connect(function(Object)
 		if Object:IsA("Sound") and Object.Name == "Sound" and Toggles.RemoveFootstepSounds.Value then
 			Object.Volume = 0
 		end
 	end)
-
 	Globals.OldOxygen = Character:GetAttribute("Oxygen")
 	Connections.OxygenConnection = Character:GetAttributeChangedSignal("Oxygen"):Connect(function()
 		local NewOxy = Character:GetAttribute("Oxygen")
@@ -12516,7 +10932,6 @@ Functions.HandleCharacter = function(NewCharacter)
 		end
 		Globals.OldOxygen = NewOxy
 	end)
-
 	Connections.AutoReviveHandler = LocalPlayer:GetAttributeChangedSignal("Alive"):Connect(function()
 		if LocalPlayer:GetAttribute("Alive") == false and Toggles.AutoRevive.Value then
 			if Floor == "Fools" or Floor == "OldHotel" then
@@ -12527,14 +10942,12 @@ Functions.HandleCharacter = function(NewCharacter)
 			end
 		end
 	end)
-
 	Connections.SHMFixer = RootPart:GetPropertyChangedSignal("Anchored"):Connect(function()
 		task.wait()
 		if Floor == "Fools" and RootPart.Anchored and Character:GetAttribute("Hiding") ~= true then
 			RootPart.Anchored = false
 		end
 	end)
-
 	Connections.AnticheatDisabler = Character:GetAttributeChangedSignal("Climbing"):Connect(function()
 		if Character:GetAttribute("Climbing") == true and Toggles.DisableAnticheat.Value and not Globals.AnticheatDisabled then
 			task.wait(0.25)
@@ -12543,14 +10956,12 @@ Functions.HandleCharacter = function(NewCharacter)
 			Globals.AnticheatDisabled = true
 		end
 	end)
-
 	Connections.AnticheatEnableDetector1 = RemotesFolder:WaitForChild("Cutscene").OnClientEvent:Connect(function(CutsceneName)
 		if Globals.AnticheatDisabled and not CutsceneName:find("SewerSeek") then
 			Globals.AnticheatDisabled = false
 			Functions.Notify({ Title = "反作弊已重新启用", Body = "再次与梯子交互以重新废掉" })
 		end
 	end)
-
 	Connections.AnticheatEnableDetector2 = RemotesFolder:WaitForChild("UseEnemyModule").OnClientEvent:Connect(function(ModuleName)
 		if ModuleName == "Void" or ModuleName == "Glitch" then
 			if Globals.AnticheatDisabled then
@@ -12560,7 +10971,6 @@ Functions.HandleCharacter = function(NewCharacter)
 			LocalPlayer:SetAttribute("CurrentRoom", LatestRoom.Value)
 		end
 	end)
-
 	Connections.AnimationHandler = Character.ChildAdded:Connect(function()
 		local ToolNames = { "Lockpick","Shears","SkeletonKey","Key","GeneratorFuse","KeyElectrical","KeyBackdoor","KeyIron", "Multitool" }
 		local Tool
@@ -12569,7 +10979,6 @@ Functions.HandleCharacter = function(NewCharacter)
 			if Tool then break end
 		end
 		if not Tool then return end
-
 		local UseAnim = Tool:FindFirstChild("use", true) or Tool:FindFirstChild("promptanim", true)
 		if UseAnim then
 			UseAnim = Humanoid:LoadAnimation(UseAnim)
@@ -12583,7 +10992,6 @@ Functions.HandleCharacter = function(NewCharacter)
 			Globals.UseAnimationBreak = UseAnimBreak
 		end
 	end)
-
 	Connections.JumpHandler = Character:GetAttributeChangedSignal("CanJump"):Connect(function()
 		local Val = Character:GetAttribute("CanJump")
 		if Toggles.EnableCharacterJump.Value and Val ~= true or not Toggles.EnableCharacterJump.Value then
@@ -12591,7 +10999,6 @@ Functions.HandleCharacter = function(NewCharacter)
 		end
 		if Toggles.EnableCharacterJump.Value then Character:SetAttribute("CanJump", true) end
 	end)
-
 	Connections.SlideHandler = Character:GetAttributeChangedSignal("CanSlide"):Connect(function()
 		local Val = Character:GetAttribute("CanSlide")
 		if Toggles.EnableCharacterSlide.Value and Val ~= true or not Toggles.EnableCharacterSlide.Value then
@@ -12599,13 +11006,11 @@ Functions.HandleCharacter = function(NewCharacter)
 		end
 		if Toggles.EnableCharacterSlide.Value then Character:SetAttribute("CanSlide", true) end
 	end)
-
 	Connections.InfiniteJumpsConnection1 = Services.UserInputService.InputBegan:Connect(function(Input)
 		if Input.KeyCode == Enum.KeyCode.Space and Toggles.InfiniteJumps.Value and not Globals.IsTyping then
 			Humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
 		end
 	end)
-
 	local JumpButton = Globals.MainUI.MainFrame.MobileButtons:FindFirstChild("JumpButton")
 	if JumpButton then
 		Connections.InfiniteJumpsConnection2 = JumpButton.MouseButton1Down:Connect(function()
@@ -12614,7 +11019,6 @@ Functions.HandleCharacter = function(NewCharacter)
 			end
 		end)
 	end
-
 	Globals.SpoofOffset = 0
 	Globals.LastAutoHide = tick()
 	Connections.AutoHideConnection = Services.RunService.Heartbeat:Connect(function()
@@ -12651,7 +11055,6 @@ Functions.HandleCharacter = function(NewCharacter)
 				or Closet:FindFirstChild("HidingPrompt")
 				or Closet:FindFirstChild("HidePrompt", true)
 				or Closet:FindFirstChild("HidingPrompt", true)
-
 			if not Prompt then
 				for _, Child in Closet:GetDescendants() do
 					if (Child:IsA("ProximityPrompt") or Child:IsA("InteractPrompt"))
@@ -12662,7 +11065,6 @@ Functions.HandleCharacter = function(NewCharacter)
 					end
 				end
 			end
-
 			if Prompt then
 				Globals.AutoClosetActive = true
 				Functions.ForceFirePrompt(Prompt)
@@ -12675,7 +11077,6 @@ Functions.HandleCharacter = function(NewCharacter)
 		end
 		Globals.LastAutoHide = tick()
 	end)
-
 	Globals.LastAutoAnchor = tick()
 	Connections.AutoSolveAnchorsConnection = Services.RunService.Heartbeat:Connect(function()
 		if not Toggles.AutoSolveAnchors.Value then return end
@@ -12687,13 +11088,10 @@ Functions.HandleCharacter = function(NewCharacter)
 		end
 		Globals.LastAutoAnchor = tick()
 	end)
-
 	Globals.ManipulateBody = Instance.new("BodyVelocity")
 	Globals.ManipulateBody.MaxForce = Vector3.new(9e9, 9e9, 9e9)
-
 	Globals.FlyBody = Instance.new("BodyVelocity")
 	Globals.FlyBody.MaxForce = Vector3.new(9e9, 9e9, 9e9)
-
 	Globals.SelfKilled = false
 	Globals.ThirdPersonParts = {}
 	for _, Object in Character:GetDescendants() do
@@ -12702,14 +11100,11 @@ Functions.HandleCharacter = function(NewCharacter)
 		end
 	end
 	table.insert(Globals.ThirdPersonParts, Character:WaitForChild("Head"))
-
 	Globals.LastAnimationCheck = tick()
 	Globals.LastCrouchFire = tick()
 	Globals.OriginalC1 = Character.LowerTorso.Root.C1
-
 	local RayParams = RaycastParams.new()
 	RayParams.FilterType = Enum.RaycastFilterType.Exclude
-
 	local MainFrame = Globals.MainUI:FindFirstChild("MainFrame")
 	if MainFrame and MainFrame:FindFirstChild("SurgeVignette") then
 		Globals.SurgeFrame = MainFrame.SurgeVignette
@@ -12717,27 +11112,21 @@ Functions.HandleCharacter = function(NewCharacter)
 			Globals.SurgeFrame.Name = "SurgeVignette_Disabled"
 		end
 	end
-
 	Connections.MainHandler = Services.RunService.RenderStepped:Connect(function()
 		if Services.Workspace:FindFirstChild("Camera") then
 			Camera = Services.Workspace:FindFirstChild("Camera")
 		end
-
 		if Toggles.SpeedBoostToggle.Value then
 			Humanoid.WalkSpeed = Functions.GetCurrentSpeed() + Options.SpeedBoostSlider.Value
 		end
-
 		if Globals.Lagging or (Options.SpeedBoostSlider.Value <= 6 and Options.FlySpeed.Value <= 21) then
 			CollisionPartClone.Massless = true
 		end
-
 		Globals.IsEyes    = Services.Workspace:FindFirstChild("Eyes") ~= nil or Services.Workspace:FindFirstChild("Lookman") ~= nil
 		Globals.IsLookman = Services.Workspace:FindFirstChild("BackdoorLookman") ~= nil
-
 		if Toggles.AmbientToggle.Value then
 			Services.TweenService:Create(Services.Lighting, TweenInfo.new(0.2, Enum.EasingStyle.Exponential), { Ambient = Options.AmbientColor.Value }):Play()
 		end
-
 		if Main_Game then
 			if Toggles.RemoveCameraShake.Value     then Main_Game.csgo = CFrame.new() end
 			if Toggles.ViewmodelOffsetToggle.Value then
@@ -12746,15 +11135,12 @@ Functions.HandleCharacter = function(NewCharacter)
 				Main_Game.tooloffset = Vector3.zero
 			end
 		end
-
 		if Globals.SelfKilled and Globals.MainUI:FindFirstChild("Statistics") then
 			Globals.MainUI.Statistics.Death.Text = "死于 BCNK"
 		end
-
 		if Globals.Deathing and Globals.MainUI:FindFirstChild("Statistics") then
 			Globals.MainUI.Statistics.Death.Text = "死于 Verity"
 		end
-
 		local MainFrame = Globals.MainUI:FindFirstChild("MainFrame")
 		if MainFrame then
 			local Effects = MainFrame.Healthbar:FindFirstChild("Effects")
@@ -12762,23 +11148,18 @@ Functions.HandleCharacter = function(NewCharacter)
 				Effects.Crouching.Visible = Functions.IsCrouching()
 			end
 		end
-
 		if (Toggles.CrouchSpoof.Value or Toggles.PositionSpoof.Value) and RemotesFolder:FindFirstChild("Crouch") then
 			RemotesFolder.Crouch:FireServer(true, true)
 		end
-
 		if Floor ~= "Fools" and Floor ~= "OldHotel" and not Camera:FindFirstChild("MinecartRig") then
 			RootPart.CanCollide = false
 		end
-
 		for _, Part in Character:GetChildren() do
 			if Part:IsA("BasePart") then Part.CanCollide = false end
 		end
-
 		if LocalPlayer:GetAttribute("Alive") == true then
 			Services.SoundService:WaitForChild("Main").Volume = 1
 		end
-
 		if Floor == "OldHotel" or Floor == "Fools" then
 			local SpoofOffset = Toggles.PositionSpoof.Value and Functions.GetNearestEntity() and 200 or Toggles.FigureGodmode.Value and Functions.GetNearestFigure() and 200 or 0
 			Globals.SpoofOffset = SpoofOffset
@@ -12792,7 +11173,6 @@ Functions.HandleCharacter = function(NewCharacter)
 		else
 			Collision.CanCollide = false
 			if Collision:FindFirstChild("CollisionCrouch") then Collision.CollisionCrouch.CanCollide = false end
-
 			if CollisionClone:FindFirstChild("CollisionCrouch") then
 				local IsCrouch = Functions.IsCrouching()
 				CollisionClone.CanCollide = not (Toggles.NoclipToggle.Value or Toggles.VelocityManipulationToggle.Value or IsCrouch)
@@ -12800,11 +11180,9 @@ Functions.HandleCharacter = function(NewCharacter)
 			else
 				RootPart.CanCollide = not (Toggles.NoclipToggle.Value or Toggles.VelocityManipulationToggle.Value)
 			end
-
 			local SpoofY = Toggles.PositionSpoof.Value and 2.328 or 0.18
 			Collision.Position     = RootPart.Position + Vector3.new(0, SpoofY, 0)
 			CollisionPart.Position = RootPart.Position + Vector3.new(0, SpoofY, 0)
-
 			if Collision:FindFirstChild("CollisionCrouch") and CollisionClone:FindFirstChild("CollisionCrouch") then
 				local CrouchY = Toggles.PositionSpoof.Value and 1.328 or -0.982
 				Collision.CollisionCrouch.Position = RootPart.Position + Vector3.new(0, CrouchY, 0)
@@ -12814,28 +11192,23 @@ Functions.HandleCharacter = function(NewCharacter)
 				CollisionClone.CollisionCrouch.Position = RootPart.Position + Vector3.new(0, Toggles.PositionSpoof.Value and 0.75 or -0.982, 0)
 			end
 		end
-
 		CollisionClone.CollisionGroup = Collision.CollisionGroup
 		CollisionClone.Position = RootPart.Position + Vector3.new(0, Toggles.PositionSpoof.Value and 1.75 or 0.18, 0)
-
 		if Toggles.VelocityManipulationToggle.Value and Options.VelocityManipulationMode.Value == "平移" then
 			Globals.ManipulateBody.Parent = RootPart
 			Globals.ManipulateBody.Velocity = RootPart.CFrame.LookVector * 2.25
 		else
 			Globals.ManipulateBody.Parent = nil
 		end
-
 		if Toggles.VelocityManipulationToggle.Value and Options.VelocityManipulationMode.Value == "轴心" and Floor ~= "Fools" and Floor ~= "OldHotel" then
 			Character:PivotTo(Camera:GetPivot() * CFrame.new(0, 0, 2560))
 		end
-
 		if Toggles.FlyToggle.Value then
 			Globals.FlyBody.Parent = RootPart
 			Globals.FlyBody.Velocity = Functions.GetFlyVelocity() * Options.FlySpeed.Value
 		else
 			Globals.FlyBody.Parent = nil
 		end
-
 		local DoEyesBypass = (Toggles.BypassEyes.Value and Globals.IsEyes) or (Toggles.BypassLookman.Value and Globals.IsLookman)
 		if DoEyesBypass then
 			if Floor == "Fools" or Floor == "OldHotel" then
@@ -12844,14 +11217,12 @@ Functions.HandleCharacter = function(NewCharacter)
 				RemotesFolder.MotorReplication:FireServer(-650)
 			end
 		end
-
 		if RemotesFolder:FindFirstChild("Crouch") and tick() - Globals.LastCrouchFire > 0.1 then
 			local IsCrouch = Functions.IsCrouching()
 			if Toggles.CrouchSpoof.Value or Toggles.PositionSpoof.Value then IsCrouch = true end
 			RemotesFolder.Crouch:FireServer(IsCrouch, true)
 			Globals.LastCrouchFire = tick()
 		end
-
 		if tick() - Globals.LastAnimationCheck > 0.1 then
 			local Sliding = false
 			for _, Anim in Humanoid:GetPlayingAnimationTracks() do
@@ -12860,17 +11231,14 @@ Functions.HandleCharacter = function(NewCharacter)
 			Globals.Sliding = Sliding
 			Globals.LastAnimationCheck = tick()
 		end
-
 		Character:SetAttribute("Sliding", Globals.Sliding)
 		if Character:GetAttribute("Crouching") ~= Functions.IsCrouching() then
 			Character:SetAttribute("Crouching", Functions.IsCrouching())
 		end
-
 		RayParams.FilterDescendantsInstances = { Character }
 		local TPOffset = CFrame.new(Options.ThirdPersonOffsetX.Value, Options.ThirdPersonOffsetY.Value, Options.ThirdPersonOffsetZ.Value)
 		local Direction = (Camera.CFrame * TPOffset).Position - Camera.CFrame.Position
 		local WallResult = Services.Workspace:Spherecast(Camera.CFrame.Position, 0.2, Direction, RayParams)
-
 		if Toggles.ThirdPersonToggle.Value then
 			if Toggles.ThirdPersonWallCheck.Value and WallResult and WallResult.Instance.CanCollide then
 				local NewPos = Camera.CFrame.Position + Direction.Unit * WallResult.Distance
@@ -12879,25 +11247,20 @@ Functions.HandleCharacter = function(NewCharacter)
 				Camera.CFrame = Camera.CFrame * TPOffset
 			end
 		end
-
 		for _, Part in Globals.ThirdPersonParts do
 			Part.Transparency = Toggles.ThirdPersonToggle.Value and 0 or 1
 			Part.LocalTransparencyModifier = Toggles.ThirdPersonToggle.Value and 0 or 1
 		end
-
 		if Globals.SpectateEntity and Toggles.AutoClosetToggle.Value and Toggles.SpectateEntityToggle.Value then
 			local Entity = Globals.SpectateEntity
-
 			local CamPosition
 			if Options.SpecateEntityMode.Value == "Player to Entity" then
 				CamPosition = CFrame.lookAt(Character.Head.Position, Entity.PrimaryPart.Position)
 			else
 				CamPosition = CFrame.lookAt(Entity.PrimaryPart.Position, Character.Head.Position)
 			end
-
 			Camera.CFrame = CamPosition
 		end
-
 		if Toggles.FOVToggle.Value then
 			if Main_Game then
 				task.wait()
@@ -12906,7 +11269,6 @@ Functions.HandleCharacter = function(NewCharacter)
 				Camera.FieldOfView = Options.FieldOfView.Value
 			end
 		end
-
 		if Toggles.RemoveClosetDelay.Value
 			and Humanoid.MoveDirection ~= Vector3.zero
 			and (CollisionPart.Anchored or RootPart.Anchored)
@@ -12915,7 +11277,6 @@ Functions.HandleCharacter = function(NewCharacter)
 		then
 			RemotesFolder.CamLock:FireServer()
 		end
-
 		local ClosestPlayer = { Distance = math.huge, Object = nil }
 		for _, Player in Services.Players:GetPlayers() do
 			if Player.Character and Player ~= LocalPlayer then
@@ -12933,21 +11294,18 @@ Functions.HandleCharacter = function(NewCharacter)
 			LocalPlayer:SetAttribute("CurrentRoom", ClosestPlayer.Object:GetAttribute("CurrentRoom"))
 		end
 	end)
-
 	task.wait(1)
 	if Toggles.PositionSpoof.Value and Floor ~= "Fools" and Floor ~= "OldHotel" then
 		RootPart.CFrame = RootPart.CFrame * CFrame.new(0, -2.346, 0)
 		Humanoid.HipHeight = 0.05
 		RemotesFolder.Crouch:FireServer(true, true)
 	end
-
 	local Jam = Globals.MainUI.Initiator.Main_Game.Health:FindFirstChild("Jam")
 	if Jam and Toggles.RemoveJamminMusic.Value then
 		Jam.Volume = 0
 		Globals.JamMuffle.Enabled = false
 	end
 end
-
 Functions.HandleHidingTransparency = function(Model)
 	local Parts = {}
 	for _, Part in Model:GetDescendants() do
@@ -12976,7 +11334,6 @@ Functions.HandleHidingTransparency = function(Model)
 		end
 	end
 end
-
 Functions.HandleObject = function(Object)
 	for _, Room in CurrentRooms:GetChildren() do
 		if Object:IsDescendantOf(Room) then
@@ -12985,7 +11342,6 @@ Functions.HandleObject = function(Object)
 		end
 		task.wait()
 	end
-
 	if Object.Parent == CurrentRooms then
 		local FiredampVal = Object:GetAttribute("Firedamp")
 		Object:SetAttribute("Firedamp_Old", FiredampVal ~= nil and FiredampVal or false)
@@ -12993,9 +11349,7 @@ Functions.HandleObject = function(Object)
 			Object:SetAttribute("Firedamp", false)
 		end
 	end
-
 	local Name = Object.Name
-
 	if Name == "KeyObtain" then
 		task.spawn(function()
 			task.wait(0.5)
@@ -13077,7 +11431,6 @@ Functions.HandleObject = function(Object)
 		if VisualESPEnabled("Objectives", "水泵") then Functions.AddESP({ Object = Object:WaitForChild("Wheel"), Text = "水泵", Color = Options.ObjectiveESPColor.Value }, true) end
 		Object:WaitForChild("Wheel").Sound.Played:Once(function()
 			Object:SetAttribute("BCNK_Completed", true)
-
 			Functions.RemoveESP(Object.Wheel)
 			Functions.BlacklistESP(Object.Wheel)
 		end)
@@ -13167,13 +11520,11 @@ Functions.HandleObject = function(Object)
 				table.insert(DoorParts, Child)
 			end
 		end
-
 		if #DoorParts == 2 then
 			local HighlightModel = Instance.new("Model", Object)
 			HighlightModel.Name = "HighlightModel"
 			Instance.new("Humanoid", HighlightModel).Name = "HighlightHumanoid"
 			HighlightModel:SetAttribute("ParentRoom", tonumber(Object.Parent.Name))
-
 			for _, DoorPart in DoorParts do
 				local HP = Instance.new("Part", HighlightModel)
 				HP.Transparency = 0.999
@@ -13204,7 +11555,6 @@ Functions.HandleObject = function(Object)
 			table.insert(Objects.Doors, HP)
 			if VisualESPEnabled("Doors") then Functions.AddESP({ Object = HP, Text = "门 " .. Functions.GetDoorNumber(Object), Color = Options.DoorESPColor.Value }, true) end
 		end
-
 		local LastDoorFire = tick()
 		local DoorConn = Services.RunService.Heartbeat:Connect(function()
 			if Object:FindFirstChild("Door") and Object:FindFirstChild("ClientOpen") then
@@ -13224,7 +11574,6 @@ Functions.HandleObject = function(Object)
 			DoorConn:Disconnect()
 		end)
 		table.insert(Connections, DoorConn)
-
 	elseif Name == "PathLights" then
 		local ObjectsToHighlight = {}
 		local PLConn = Object.ChildAdded:Connect(function(Child)
@@ -13233,11 +11582,9 @@ Functions.HandleObject = function(Object)
 		for _, Child in Object:GetChildren() do
 			table.insert(ObjectsToHighlight, Child)
 		end
-
 		local function CreateSeekNode(Light)
 			if Light.Name ~= "SeekGuidingLight" or Light:GetAttribute("Highlighted") then return end
 			Light:SetAttribute("Highlighted", true)
-
 			local NewNode = Instance.new("Part")
 			NewNode.Size = Vector3.one
 			NewNode.Transparency = 1
@@ -13246,10 +11593,8 @@ Functions.HandleObject = function(Object)
 			NewNode.CFrame = Light.CFrame
 			NewNode.CanCollide = false
 			NewNode.Name = "SeekLightNode"
-
 			local PrevNode2 = PreviousNode or NewNode
 			PreviousNode = NewNode
-
 			local Beam = Instance.new("Beam")
 			Beam.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Options.ShowSeekPathColor.Value), ColorSequenceKeypoint.new(1, Options.ShowSeekPathColor.Value) })
 			Beam.FaceCamera = true
@@ -13269,14 +11614,12 @@ Functions.HandleObject = function(Object)
 			table.insert(Objects.SeekHighlights, Beam)
 			Light:Destroy()
 		end
-
 		task.spawn(function()
 			while task.wait() do
 				local Light = table.remove(ObjectsToHighlight, 1)
 				if Light then CreateSeekNode(Light) end
 			end
 		end)
-
 		table.insert(Connections, PLConn)
 		table.insert(Objects.PathLights, Object)
 		Object.Destroying:Once(function() PLConn:Disconnect() end)
@@ -13332,7 +11675,6 @@ Functions.HandleObject = function(Object)
 			end
 			return Best
 		end
-
 		for _, Node in Object:GetChildren() do
 			local NodeID = tonumber(Node.Name:split("MinecartNode")[2])
 			if Node:GetAttribute("DeathType") then Node:SetAttribute("DistanceBlacklist", true) end
@@ -13348,7 +11690,6 @@ Functions.HandleObject = function(Object)
 			end
 			task.wait()
 		end
-
 		for _, Node in Object:GetChildren() do
 			if Node:GetAttribute("ForceConnect") then
 				local NextNode = GetClosestNode(Node)
@@ -13359,7 +11700,6 @@ Functions.HandleObject = function(Object)
 			end
 			task.wait()
 		end
-
 	elseif Name == "EyestalkEndCutscene" then
 		Object.Name = "_EyestalkEndCutscene"
 	elseif Name == "DuckBoard" then
@@ -13380,7 +11720,6 @@ Functions.HandleObject = function(Object)
 			if Part:IsA("BasePart") then
 				Part.CanTouch = not Toggles.BypassSeekingWall.Value
 				Part.CanCollide = not Toggles.BypassSeekingWall.Value
-
                 local Connection1 = Part:GetPropertyChangedSignal("CanTouch"):Connect(function()
                     if Part.CanTouch == Toggles.BypassSeekingWall.Value then
                         Part.CanTouch = not Toggles.BypassSeekingWall.Value
@@ -13391,7 +11730,6 @@ Functions.HandleObject = function(Object)
                         Part.CanCollide = not Toggles.BypassSeekingWall.Value
                     end
                 end)
-
                 table.insert(Connections, Connection1)
                 table.insert(Connections, Connection2)
             end
@@ -13425,7 +11763,6 @@ Functions.HandleObject = function(Object)
 				Functions.BlacklistESP(Object)
 			end)
 		end
-
 		if Toggles.NotifyItemsToggle.Value and Options.NotifyItemList.Value[ItemNames[Name]] and Object.Parent.Name ~= "Drops" then
 			if Toggles.NotifyItemsShowDistance.Value then
 				Functions.Notify({ Title = "物品 " .. ItemNames[Name] .. " 已生成", Body = "距离你 " .. math.round(LocalPlayer:DistanceFromCharacter(Object.PrimaryPart.Position)) .. " 格远" })
@@ -13433,7 +11770,6 @@ Functions.HandleObject = function(Object)
 				Functions.Notify({ Title = "物品 " .. ItemNames[Name] .. " 已生成"})
 			end
 		end
-
 		table.insert(Objects.Items, Object)
 	elseif Name == "Green_Herb" then
 		if VisualESPEnabled("Items", "草药") then Functions.AddESP({ Object = Object, Text = "草药", Color = Options.ItemESPColor.Value }, true) end
@@ -13458,11 +11794,9 @@ Functions.HandleObject = function(Object)
 		local Connection = Object.DescendantAdded:Connect(function(Part)
 			if Part:IsA("BasePart") then Part.CanTouch = false end
 		end)
-
 		if VisualESPEnabled("Entities") and Options.EntityESPOptions.Value["Gloombat Eggs"] then
 			Functions.AddESP({ Object = Object, Text = "Gloombat 蛋", Color = Options.EntityESPColor.Value })
 		end
-
 		table.insert(Connections, Connection)
 		table.insert(Objects.Entities, Object)
 	elseif Name == "TriggerEventCollision" and Functions.CheckCompatability({"firetouchinterest"}) then
@@ -13509,7 +11843,6 @@ Functions.HandleObject = function(Object)
 		end)
 		table.insert(Connections, Connection)
 		table.insert(Objects.Entities, Object)
-
 		if Object:FindFirstChild("Snare") then
 			Object:WaitForChild("Snare"):WaitForChild("Roots").Transparency = 1
 			Object:WaitForChild("Snare"):WaitForChild("SnareBase").Transparency = 1
@@ -13640,43 +11973,33 @@ Functions.HandleObject = function(Object)
 		Object.Destroying:Once(function() ElevConn:Disconnect() end)
 	elseif Object.ClassName == "ProximityPrompt" and not Object:GetAttribute("FakePrompt") then
 		if Object:HasTag("DisableWhenEnabledOnClient") then Object:RemoveTag("DisableWhenEnabledOnClient") end
-
 		Object:SetAttribute("HoldDuration_Old", Object.HoldDuration)
 		Object:SetAttribute("RequiresLineOfSight_Old", Object.RequiresLineOfSight)
 		Object:SetAttribute("MaxActivationDistance_Old", Object.MaxActivationDistance)
-
 		if Toggles.InstantPrompts.Value    then Object.HoldDuration = 0 end
 		if Toggles.PromptClip.Value        then Object.RequiresLineOfSight = false end
 		Object.MaxActivationDistance = Object:GetAttribute("MaxActivationDistance_Old") * Options.PromptReachSlider.Value
-
 		local LockPromptNames = { UnlockPrompt=true, SkullPrompt=true, LockPrompt=true, ThingToEnable=true, FusesPrompt=true }
-
 		if Functions.CheckCompatability({"fireproximityprompt"}) and Floor ~= "OldHotel" and Floor ~= "Fools" then
 			local IsLockPrompt = LockPromptNames[Object.Name] and Object.Parent.Name ~= "Handle" and Object.Parent.Name ~= "LockHolder"
 				or (Object.Parent and Object.Parent:GetAttribute("Locked") == true)
 				or (Object.Parent and Object.Parent.Parent and Object.Parent.Parent.Name == "Locker_Small_Locked" and Object.Name == "ActivateEventPrompt")
-
 			if IsLockPrompt then
 				local FakePrompt = Object:Clone()
 				FakePrompt:SetAttribute("FakePrompt", true)
 				task.wait()
 				FakePrompt.Parent = Object.Parent
-
 				FakePrompt:SetAttribute("HoldDuration_Old", Object:GetAttribute("HoldDuration_Old"))
 				FakePrompt:SetAttribute("RequiresLineOfSight_Old", Object:GetAttribute("RequiresLineOfSight_Old"))
 				FakePrompt:SetAttribute("MaxActivationDistance_Old", Object:GetAttribute("MaxActivationDistance_Old"))
-
 				FakePrompt.HoldDuration = Object.HoldDuration
 				FakePrompt.RequiresLineOfSight = Object.RequiresLineOfSight
 				FakePrompt.MaxActivationDistance = Object.MaxActivationDistance
-
 				if Toggles.InstantPrompts.Value    then FakePrompt.HoldDuration = 0 end
 				if Toggles.PromptClip.Value        then FakePrompt.RequiresLineOfSight = false end
 				FakePrompt.MaxActivationDistance = FakePrompt:GetAttribute("MaxActivationDistance_Old") * Options.PromptReachSlider.Value
-
 				FakePrompts[FakePrompt] = Object
 				pcall(function() Object.Parent = Globals.PromptContainer end)
-
 				local FPEnabledConn = Object:GetPropertyChangedSignal("Enabled"):Connect(function()
 					FakePrompt.Enabled = Object.Enabled
 				end)
@@ -13691,7 +12014,6 @@ Functions.HandleObject = function(Object)
 				end)
 				table.insert(Connections, FPEnabledConn)
 				table.insert(Objects.Prompts, FakePrompt)
-
 				FakePrompt.Enabled = false
 				task.wait()
 				FakePrompt.Enabled = Object.Enabled
@@ -13719,14 +12041,12 @@ Functions.HandleObject = function(Object)
 		end)
 	end
 end
-
 Connections.PromptAnimationFixer1 = Services.ProximityPromptService.PromptButtonHoldBegan:Connect(function(Object)
 	if not Object:GetAttribute("FakePrompt") then return end
 	local ToolNames = { "Lockpick","Shears","SkeletonKey","Key","GeneratorFuse","KeyElectrical","KeyBackdoor","KeyIron", "Multitool" }
 	local AnimateToolNames = { "Lockpick","Shears","SkeletonKey","Key","KeyElectrical","KeyBackdoor","KeyIron", "Multitool" }
 	local Tool
 	for _, N in ToolNames do Tool = Character:FindFirstChild(N) if Tool then break end end
-
 	local Prompt = Object
 	local LockPromptNames = { UnlockPrompt=true, SkullPrompt=true, LockPrompt=true, ThingToEnable=true, FusesPrompt=true }
 	local IsLockPrompt = LockPromptNames[Object.Name]
@@ -13741,12 +12061,10 @@ Connections.PromptAnimationFixer1 = Services.ProximityPromptService.PromptButton
 		for _, K in OffhandKeyItems do if Functions.HasItem(K) then HasKey = true break end end
 		if not HasKey then return end
 	end
-
 	if Prompt.Parent.Name == "CuttableVines" and not Functions.HasItem("Shears", true) and not Functions.HasItem("Multitool", true) or Prompt.Parent.Name == "Chest_Vine" and not Functions.HasItem("Shears", true) and not Functions.HasItem("Multitool", true) or Prompt.Parent.Name == "Cellar" and not Functions.HasItem("Shears", true) and not Functions.HasItem("Multitool", true) then return end
 	if Prompt.Parent.Name == "SkullLock" and not Functions.HasItem("SkeletonKey", true) then return end
 	if Prompt.Parent.Name == "Lock1" and not Functions.HasItem("Lockpick", true) and not Functions.HasItem("Multitool", true) or Prompt.Parent.Name == "Lock2" and not Functions.HasItem("Lockpick", true) and not Functions.HasItem("Multitool", true) then return end
 	if Functions.HasItem("Shears", true) and IsLockPrompt and Prompt.Parent.Name ~= "CuttableVines" and Prompt.Parent.Name ~= "Chest_Vine" and Prompt.Parent.Name ~= "Cellar" then return end
-	
 	if Tool and table.find(AnimateToolNames, Tool.Name) and Globals.UseAnimation then
 		Globals.UseAnimationBreak:Stop()
 		Globals.UseAnimation:Stop()
@@ -13754,7 +12072,6 @@ Connections.PromptAnimationFixer1 = Services.ProximityPromptService.PromptButton
 		if Tool.Name == "Shears" then Tool:WaitForChild("Handle"):WaitForChild("sound_prompt"):Play() end
 	end
 end)
-
 Globals.ObjectQueue = {}
 local AllowedInstances = {
 	Lava=true, GoldPile=true, KeyObtain=true, Drakobloxxer=true, FuseObtain=true,
@@ -13779,7 +12096,6 @@ local AllowedInstances = {
 	ArchivesWaterCooler=true, WaterCooler=true, ArchivesLargePrinter=true,
 	ArchivesTrashcan=true, Trashcan=true, CoinRoll=true, ArchivesTerminal=true
 }
-
 Functions.QueueObject = function(Object)
 	if TimeShowerClone and Object:IsDescendantOf(TimeShowerClone) then
 		return
@@ -13791,7 +12107,6 @@ Functions.QueueObject = function(Object)
 	end
 	table.insert(Globals.ObjectQueue, Object)
 end
-
 Globals.QueueDone = true
 Connections.QueueConnection = Services.RunService.RenderStepped:Connect(function()
 	local Object = table.remove(Globals.ObjectQueue, 1)
@@ -13799,15 +12114,12 @@ Connections.QueueConnection = Services.RunService.RenderStepped:Connect(function
 		Functions.HandleObject(Object)
 	end
 end)
-
 for _, Object in Services.Workspace:GetDescendants() do
 	task.spawn(function() Functions.QueueObject(Object) end)
 end
-
 Connections.InstanceHandler = Services.Workspace.DescendantAdded:Connect(function(Object)
 	Functions.QueueObject(Object)
 end)
-
 for _, Player in Services.Players:GetPlayers() do
 	if Player ~= LocalPlayer then
 		if Player.Character and VisualESPEnabled("Players") then
@@ -13831,7 +12143,6 @@ for _, Player in Services.Players:GetPlayers() do
 		end)
 	end
 end
-
 Connections.PlayerHandler = Services.Players.PlayerAdded:Connect(function(Player)
 	if Player == LocalPlayer then return end
 	if Player.Character and VisualESPEnabled("Players") then
@@ -13854,69 +12165,55 @@ Connections.PlayerHandler = Services.Players.PlayerAdded:Connect(function(Player
 		DeadConn:Disconnect()
 	end)
 end)
-
 local PromptsToFire = {}
 local PromptCooldown = {}
-
 Functions.FirePrompt      = Abysall.Environment.fireproximityprompt
 Functions.ForceFirePrompt = Abysall.Environment.fireproximityprompt
-
 if not Functions.FirePrompt then
 	Functions.FirePrompt = function(Prompt)
 		if not Prompt:IsA("ProximityPrompt") or PromptCooldown[Prompt] or table.find(PromptsToFire, Prompt) or not Camera then return end
 		table.insert(PromptsToFire, Prompt)
 	end
 	Functions.ForceFirePrompt = Functions.FirePrompt
-
 	task.spawn(function()
 		while task.wait() do
 			local Prompt = table.remove(PromptsToFire, 1)
 			if not Prompt then continue end
 			PromptCooldown[Prompt] = true
-
 			local OldDist   = Prompt.MaxActivationDistance
 			local OldEnable = Prompt.Enabled
 			local OldParent = Prompt.Parent
 			local OldHold   = Prompt.HoldDuration
 			local OldLOS    = Prompt.RequiresLineOfSight
-
 			Prompt.MaxActivationDistance = 99999
 			Prompt.Enabled = true
 			Prompt.HoldDuration = 0
 			Prompt.RequiresLineOfSight = false
-
 			local TempPart = Instance.new("Part")
 			TempPart.Parent = Services.Workspace
 			TempPart.CanCollide = false TempPart.CanQuery = false TempPart.CanTouch = false
 			TempPart.Anchored = true TempPart.Transparency = 1
 			TempPart.Size = Vector3.new(0.001, 0.001, 0.001)
 			TempPart.Position = Camera.CFrame:ToWorldSpace(CFrame.new(0, 0, -0.1)).Position
-
 			if not Prompt or not OldParent then
 				TempPart:Destroy()
 				PromptCooldown[Prompt] = nil
 				continue
 			end
-
 			pcall(function() Prompt.Parent = TempPart end)
-
 			local Shown, Fired = false, false
-
 			local ShownConn = Services.ProximityPromptService.PromptShown:Connect(function(P)
 				if P == Prompt then Shown = true end
 			end)
 			local FiredConn = Prompt.Triggered:Connect(function() Fired = true end)
-
 			local T1 = 0
 			while not Shown and T1 < 5 do T1 += 1 task.wait() end
-
 			local T2 = 0
 			while not Fired and T2 < 5 do
 				Prompt:InputHoldBegin()
 				Prompt:InputHoldEnd()
 				T2 += 1 task.wait()
 			end
-
 			Prompt.MaxActivationDistance = OldDist
 			Prompt.Enabled = OldEnable
 			Prompt.HoldDuration = OldHold
@@ -13930,15 +12227,12 @@ if not Functions.FirePrompt then
 		end
 	end)
 end
-
 local AutoInteractBlacklist = {
 	HidePrompt=true, RiftPrompt=true, StarRiftPrompt=true, InteractPrompt=true, ClimbPrompt=true,
 	DonatePrompt=true, DialoguePrompt=true, RevivePrompt=true, EnterPrompt=true, AnimatePrompt=true,
 	ToolEventPrompt=true, Prompt=true, PropPrompt=true
 }
-
 local TriggerDebounce = false
-
 local function GetHidingSpotModel(Prompt)
 	if not Prompt or not Prompt.Parent then return false end
 	local Model = Prompt.Parent
@@ -13946,24 +12240,20 @@ local function GetHidingSpotModel(Prompt)
 		Model = Model.Parent
 	end
 	if not Model then return nil end
-
 	local Name = string.lower(Model.Name)
 	if not string.find(Name, "hidingspot") and not string.find(Name, "hiding_spot") then
 		return nil
 	end
 	return Model
 end
-
 local function HasHidePrompt(Model)
 	return Model and (Model:FindFirstChild("HidePrompt") or Model:FindFirstChild("HidingPrompt")) ~= nil
 end
-
 local function IsHidingSpotPrompt(Prompt)
 	if not Prompt or not Prompt.Parent then return false end
 	if Prompt.Name ~= "HidePrompt" and Prompt.Name ~= "HidingPrompt" then return false end
 	return HasHidePrompt(GetHidingSpotModel(Prompt))
 end
-
 Functions.TriggerPrompt = function(Prompt)
 	if not Prompt or not Prompt.Parent then return end
 	if Character:GetAttribute("Hiding") == true then return end
@@ -13980,17 +12270,14 @@ Functions.TriggerPrompt = function(Prompt)
 		if EntityDistance > (EntityDistances[Entity.Name] or 150) then return end
 	end
 	if TriggerDebounce then return end
-
 	local ParentItem = Functions.HasItem(Prompt.Parent.Name)
 	if ParentItem and ParentItem:GetAttribute("Durability") and ParentItem:GetAttribute("DurabilityMax")
 		and ParentItem:GetAttribute("Durability") >= ParentItem:GetAttribute("DurabilityMax")
 	then return end
-
 	local LockPromptNames = { UnlockPrompt=true, SkullPrompt=true, LockPrompt=true, ThingToEnable=true, FusesPrompt=true }
 	local IsLockPrompt = LockPromptNames[Prompt.Name]
 		or (Prompt.Parent and Prompt.Parent:GetAttribute("Locked") == true)
 		or (Prompt.Parent and Prompt.Parent.Parent and Prompt.Parent.Parent.Name == "Locker_Small_Locked" and Prompt.Name == "ActivateEventPrompt")
-
 	if IsLockPrompt then
 		if Options.AutoInteractIgnoreList.Value["Locks"] then return end
 		local KeyItems = { "Key","GeneratorFuse","KeyBackdoor","KeyElectrical","KeyIron","Lockpick","SkeletonKey","Shears","Multitool" }
@@ -14000,18 +12287,14 @@ Functions.TriggerPrompt = function(Prompt)
 		for _, K in OffhandKeyItems do if Functions.HasItem(K) then HasKey = true break end end
 		if not HasKey then return end
 	end
-
 	if Prompt.Parent.Name == "CuttableVines" and not Functions.HasItem("Shears", true) and not Functions.HasItem("Multitool", true) or Prompt.Parent.Name == "Chest_Vine" and not Functions.HasItem("Shears", true) and not Functions.HasItem("Multitool", true) or Prompt.Parent.Name == "Cellar" and not Functions.HasItem("Shears", true) and not Functions.HasItem("Multitool", true) then return end
 	if Prompt.Parent.Name == "SkullLock" and not Functions.HasItem("SkeletonKey", true) then return end
 	if Prompt.Parent.Name == "Lock1" and not Functions.HasItem("Lockpick", true) and not Functions.HasItem("Multitool", true) or Prompt.Parent.Name == "Lock2" and not Functions.HasItem("Lockpick", true) and not Functions.HasItem("Multitool", true) then return end
 	if Functions.HasItem("Shears", true) and IsLockPrompt and Prompt.Parent.Name ~= "CuttableVines" and Prompt.Parent.Name ~= "Chest_Vine" and Prompt.Parent.Name ~= "Cellar" then return end
-
 	if Prompt.Parent.Name == "GlitchCube" and Options.AutoInteractIgnoreList.Value["Glitch Fragments"] then return end
-
 	if (Prompt.Parent.Name == "KeyObtain" and (Functions.HasItem("Key") or Functions.HasItem("KeyBackdoor")))
 		or (Prompt.Parent.Name == "ElectricalKeyObtain" and Functions.HasItem("KeyElectrical"))
 	then return end
-
 	if Prompt:IsDescendantOf(Drops) and Options.AutoInteractIgnoreList.Value["Dropped Items"] then return end
 	if Prompt.Parent.Name == "TrackLever" then return end
 	if Prompt.Name == "ActivateEventPrompt" and (Prompt.ActionText == "Close"
@@ -14025,13 +12308,11 @@ Functions.TriggerPrompt = function(Prompt)
 	if Prompt:GetAttribute("AutoInteractIgnore") then return end
 	if Prompt.Name == "PushPrompt" and Options.AutoInteractIgnoreList.Value["Minecarts"] then return end
 	if (Prompt.Parent.Name == "GoldPile" or Prompt.Parent.Name == "StardustPickup") and Options.AutoInteractIgnoreList.Value["Currency"] then return end
-
 	if Prompt.Parent.Name == "Bandage" then
 		local BPack = Functions.HasItem("BandagePack")
 		if Humanoid.Health >= Humanoid.MaxHealth and not BPack then return end
 		if BPack and BPack:GetAttribute("Durability") >= BPack:GetAttribute("DurabilityMax") then return end
 	end
-
 	if Prompt.Parent.Name == "Battery" then
 		local Tool = Character:FindFirstChildOfClass("Tool")
 		local BPack = Functions.HasItem("BatteryPack")
@@ -14045,17 +12326,14 @@ Functions.TriggerPrompt = function(Prompt)
 		end
 		if BPack and BPack:GetAttribute("Durability") >= BPack:GetAttribute("DurabilityMax") then return end
 	end
-
 	if Prompt.Name == "HerbPrompt" then
 		local Effects = Globals.MainUI.MainFrame.Healthbar:FindFirstChild("Effects")
 		if Effects and Effects.HerbGreenEffect.Visible then return end
 	end
-
 	if (Prompt.Parent.Name == "LibraryHintPaper" or Prompt.Parent.Name == "PickupItem") and (Functions.HasItem("LibraryHintPaper") or Functions.HasItem("LibraryHintPaperHard")) then return end
 	if Prompt.Parent.Name == "AlarmClock" and Functions.HasItem("AlarmClock") then return end
 	if Prompt.Parent.Name == "KeyObtainFake" or Prompt.Parent.Name == "TithingPlate" then return end
 	if Prompt.Parent.Name == "StarBottle" then return end
-    -- archives
 	if Prompt.parent.Name == "ArchivesStorageBox" then return end
 	if Prompt.Parent.Name == "Briefcase" then return end
 	if Prompt.Name == "SinkPrompt" or Prompt.Parent.Name == "Faucet" then return end
@@ -14068,9 +12346,6 @@ Functions.TriggerPrompt = function(Prompt)
 	if Prompt.Parent.Name == "ArchivesTerminal" then return end
 	if Prompt.Name == "VendorPrompt" then return end
     if Prompt.Parent.Name == "SeatPart" or Prompt.Name == "SeatPrompt" then return end
-
-
-	-- Stairwell
 	if Prompt.Parent.Parent.Parent.Parent.Name == "CandyVault" then return end
 	if Prompt.Parent.Name == "StairwellScrapper" then return end
 	if Prompt.Name == "PortraitDupePrompt" or Prompt.Parent.Name == "MirrorTool" then return end
@@ -14079,22 +12354,18 @@ Functions.TriggerPrompt = function(Prompt)
 	if Prompt.Parent.name == "CobblerFriendly" then return end
 	if Prompt.Parent.Name == "StairwellTerminal" then return end
 	if Prompt.Parent.Parent.Name == "MeldChord" then return end
-
 	Functions.FirePrompt(Prompt)
 	TriggerDebounce = true
 	if Floor == "OldHotel" then task.wait() end
 	TriggerDebounce = false
 end
-
 Globals.LastAutoInteractFire = tick()
 Connections.AutoInteract = Services.RunService.Heartbeat:Connect(function()
 	local Active = Toggles.AutoInteractToggle.Value or Options.AutoInteractKeybind:GetState()
     if not Active then return end
     if tick() - Globals.LastAutoInteractFire < 1/60 then return end
-
 	for _, Prompt in Objects.Prompts do
         if Prompt:GetAttribute("ParentRoom") and tonumber(Prompt:GetAttribute("ParentRoom")) ~= tonumber(LocalPlayer:GetAttribute("CurrentRoom")) then continue end
-
 		if Prompt.Parent and (Prompt.Parent:IsA("BasePart") or Prompt.Parent:IsA("Model")) then
 			local Distance
 			if Prompt.Parent:IsA("BasePart") then
@@ -14109,15 +12380,12 @@ Connections.AutoInteract = Services.RunService.Heartbeat:Connect(function()
 	end
     Globals.LastAutoInteractFire = tick()
 end)
-
 Connections.InfiniteItemsHandler = Services.ProximityPromptService.PromptTriggered:Connect(function(Object)
 	if not Object:GetAttribute("FakePrompt") then return end
-
 	local ToolNames = { "Lockpick","Shears","SkeletonKey","Key","GeneratorFuse","KeyElectrical","KeyBackdoor","KeyIron", "Multitool" }
 	local AnimateToolNames = { "Lockpick","Shears","SkeletonKey","Key","KeyElectrical","KeyBackdoor","KeyIron", "Multitool" }
 	local Tool
 	for _, N in ToolNames do Tool = Character:FindFirstChild(N) if Tool then break end end
-
 	local Prompt = Object
 	local LockPromptNames = { UnlockPrompt=true, SkullPrompt=true, LockPrompt=true, ThingToEnable=true, FusesPrompt=true }
 	local IsLockPrompt = LockPromptNames[Object.Name]
@@ -14132,19 +12400,16 @@ Connections.InfiniteItemsHandler = Services.ProximityPromptService.PromptTrigger
 		for _, K in OffhandKeyItems do if Functions.HasItem(K) then HasKey = true break end end
 		if not HasKey then return end
 	end
-
 	if Prompt.Parent.Name == "CuttableVines" and not Functions.HasItem("Shears", true) and not Functions.HasItem("Multitool", true) or Prompt.Parent.Name == "Chest_Vine" and not Functions.HasItem("Shears", true) and not Functions.HasItem("Multitool", true) or Prompt.Parent.Name == "Cellar" and not Functions.HasItem("Shears", true) and not Functions.HasItem("Multitool", true) then return end
 	if Prompt.Parent.Name == "SkullLock" and not Functions.HasItem("SkeletonKey", true) then return end
 	if Prompt.Parent.Name == "Lock1" and not Functions.HasItem("Lockpick", true) and not Functions.HasItem("Multitool", true) or Prompt.Parent.Name == "Lock2" and not Functions.HasItem("Lockpick", true) and not Functions.HasItem("Multitool", true) then return end
 	if Functions.HasItem("Shears", true) and IsLockPrompt and Prompt.Parent.Name ~= "CuttableVines" and Prompt.Parent.Name ~= "Chest_Vine" and Prompt.Parent.Name ~= "Cellar" then return end
-
 	if Tool and table.find(AnimateToolNames, Tool.Name) and Globals.UseAnimation and Globals.UseAnimationBreak then
 		Globals.UseAnimation:Stop()
 		Globals.UseAnimationBreak:Stop()
 		Globals.UseAnimationBreak:Play()
 		if Tool.Name == "Shears" then Tool:WaitForChild("Handle"):WaitForChild("sound_prompt"):Play() end
 	end
-
 	local AnyTool = Character:FindFirstChildOfClass("Tool")
 	local ToolData = AnyTool and ItemNames[AnyTool.Name]
 	if AnyTool and ToolData and Toggles.InfiniteItemsToggle.Value and Options.InfiniteItemsList.Value[ToolData] then
@@ -14163,7 +12428,6 @@ Connections.InfiniteItemsHandler = Services.ProximityPromptService.PromptTrigger
 		Functions.FirePrompt(RealPrompt)
 	end
 end)
-
 Connections.FloorReplicatedHandler = FloorReplicated.DescendantAdded:Connect(function(Object)
 	if Object.Name == "GlitchScreech" then
 		Modules.GlitchScreech = Object
@@ -14177,13 +12441,11 @@ Connections.FloorReplicatedHandler = FloorReplicated.DescendantAdded:Connect(fun
 		table.insert(Objects.JumpscareModules, Object)
 	end
 end)
-
 if FloorReplicated:FindFirstChild("DigitalTimer") then
 	Connections.HasteTimerConnection = FloorReplicated.DigitalTimer:GetPropertyChangedSignal("Value"):Connect(function()
 		if Toggles.NotifyHasteTime.Value then Functions.Caption(Functions.GetHasteTime(), true) end
 	end)
 end
-
 Connections.FogHandler = Services.Lighting:GetPropertyChangedSignal("FogEnd"):Connect(function()
 	if Services.Lighting.FogEnd ~= 10000000 then
 		Globals.OldFog = Services.Lighting.FogEnd
@@ -14192,12 +12454,10 @@ Connections.FogHandler = Services.Lighting:GetPropertyChangedSignal("FogEnd"):Co
 		Services.Lighting.FogEnd = 10000000
 	end
 end)
-
 Connections.FogHandler2 = Services.Lighting.DescendantAdded:Connect(function(Object)
 	if not Object:IsA("Atmosphere") then return end
 	Object:SetAttribute("Density_Old", Object.Density)
 	if Toggles.RemoveCameraFog.Value then Object.Density = 0 end
-
 	local AtmoConn2 = Object:GetPropertyChangedSignal("Density"):Connect(function()
 		if Object.Density ~= 0 then Object:SetAttribute("Density_Old", Object.Density) end
 		if Toggles.RemoveCameraFog.Value then Object.Density = 0 end
@@ -14206,23 +12466,18 @@ Connections.FogHandler2 = Services.Lighting.DescendantAdded:Connect(function(Obj
 	table.insert(Connections, AtmoConn2)
 	table.insert(Globals.FogInstances, Object)
 end)
-
 local RusherAliases = { Rush=true, Bash=true, Scribbles=true, DronesStampede=true, Ambush=true, Eyes=true, Lookman=true, Blitz=true, ["A-60"]=true, ["A-120"]=true, AR0xMBUSH=true, ["RNIUSHCG=="]=true, ["Custom Entity"]=true }
-
 local function HandleEntitySpawn(Entity)
 	if not Entity or typeof(Entity) ~= "Instance" then return end
-
 	local Model = Entity
 	if Entity:IsA("Humanoid") then
 		Model = Entity.Parent
 	end
 	if not Model or not Model:IsA("Model") then return end
-
 	local EntityData = Entities[Model.Name]
 	if not EntityData then return end
 	if Model:GetAttribute("Abysall_EntityHandled") then return end
 	Model:SetAttribute("Abysall_EntityHandled", true)
-
 	while not Model.PrimaryPart do
 		for _, Child in Model:GetChildren() do
 			if Child:IsA("BasePart") then Model.PrimaryPart = Child end
@@ -14230,29 +12485,23 @@ local function HandleEntitySpawn(Entity)
 		if not Model.PrimaryPart then task.wait() end
 	end
 	task.wait(0.1)
-
 	if not Model.PrimaryPart or LocalPlayer:DistanceFromCharacter(Model.PrimaryPart.Position) >= 10000 then return end
-
 	local Alias = EntityData.Alias
 	local RealAlias = Alias
 	if Options.EntityList.Value[Alias] and Toggles.NotifyEntities.Value then
 		local NotifyTitle = EntityData.NotifyMessage.Title
 		local NotifyBody  = EntityData.NotifyMessage.Body
 		local NotifyImage = EntityIcons[Model.Name]
-
 		if Model.Name == "RushMoving" and Model.PrimaryPart.Name ~= "RushNew" then
 			NotifyTitle = NotifyTitle:gsub("Rush", Model.PrimaryPart.Name)
 			NotifyImage = Model.PrimaryPart:WaitForChild("Attachment").ParticleEmitter.Texture
 			Alias = Model.PrimaryPart.Name
 		end
-
 		Functions.Notify({ Title = NotifyTitle, Body = NotifyBody, Image = NotifyImage, Time = Toggles.NotifyKeepNotifications.Value and Model or nil })
-
 		if Toggles.EntityChatToggle.Value then
 			Functions.SendChat(Alias .. " " .. Options.EntityChatMessage.Value)
 		end
 	end
-
 	if Model.Name ~= "GloombatSwarm" then
 		if VisualESPEnabled("Entities") and Options.EntityESPOptions.Value[RealAlias] then
 			if Model.Name == "MonumentEntity" then
@@ -14263,20 +12512,17 @@ local function HandleEntitySpawn(Entity)
 		end
 		table.insert(Objects.Entities, Model)
 	end
-
 	if RusherAliases[EntityData.Alias] then
 		Instance.new("Humanoid", Model).Name = "HighlightHumanoid"
 		local Root = Model.PrimaryPart
 		if Root then Root.Transparency = 0.999 Root.Material = Enum.Material.Plastic end
 	end
-
 	if Model.Name == "Lookman" then
 		CurrentRooms.ChildAdded:Wait()
 		task.wait(10)
 		Model:Destroy()
 	end
 end
-
 Connections.EntityHandler = Services.Workspace.ChildAdded:Connect(HandleEntitySpawn)
 Connections.EntityDescendantHandler = Services.Workspace.DescendantAdded:Connect(function(Descendant)
 	local EntityModel = Descendant:IsA("Humanoid") and Descendant.Parent or Descendant
@@ -14286,12 +12532,10 @@ Connections.EntityDescendantHandler = Services.Workspace.DescendantAdded:Connect
 		end)
 	end
 end)
-
 local LastClean = tick()
 Connections.Cleaner = Services.RunService.Heartbeat:Connect(function()
 	if tick() - LastClean <= 0.5 then return end
 	LastClean = tick()
-
 	for ArrayName, Array in Objects do
 		local I = #Array
 		while I >= 1 do
@@ -14310,7 +12554,6 @@ Connections.Cleaner = Services.RunService.Heartbeat:Connect(function()
 		end
 	end
 end)
-
 local LastPromptFix = tick()
 Connections.PromptFixer = Services.RunService.Heartbeat:Connect(function()
 	if tick() - LastPromptFix <= 0.5 then return end
@@ -14321,11 +12564,9 @@ Connections.PromptFixer = Services.RunService.Heartbeat:Connect(function()
 		end
 	end
 end)
-
 if LocalPlayer.Character then
 	task.spawn(function() Functions.HandleCharacter(LocalPlayer.Character) end)
 end
-
 LocalPlayer.CharacterAdded:Connect(function(NewCharacter)
 	if Connections.MainHandler then
 		Connections.MainHandler:Disconnect()
@@ -14334,7 +12575,6 @@ LocalPlayer.CharacterAdded:Connect(function(NewCharacter)
 	task.wait(0.5)
 	Functions.HandleCharacter(NewCharacter)
 end)
-
 Library:OnUnload(function()
 	StopTimeShower(true)
 	for Key, Connection in Connections do
@@ -14345,7 +12585,6 @@ Library:OnUnload(function()
 			pcall(function() Connection:Disconnect() end)
 		end
 	end
-
 	for _, Object in Objects.Entities do
 		if Object.Name == "Snare" or Object.Name == "GiggleCeiling" then
 			local Hitbox = Object:FindFirstChild("Hitbox")
@@ -14367,17 +12606,13 @@ Library:OnUnload(function()
 			if Coll then Coll.CanCollide = false Coll.CanTouch = true end
 		end
 	end
-
 	for _, Object in Objects.SeekBridges do Object:Destroy() end
-
 	for _, Fog in Globals.FogInstances do
 		Fog.Density = Fog:GetAttribute("Density_Old")
 	end
 	Services.Lighting.FogEnd = Globals.OldFog
-
 	local Vignette = Globals.MainUI:FindFirstChild("HideVignette") or Globals.MainUI.MainFrame:FindFirstChild("HideVignette")
 	if Vignette then Vignette.Image = "rbxassetid://6100076320" end
-
 	local ModuleRestores = {
 		Screech = "Screech", Glitch = "Glitch", Shade = "Shade",
 		SpiderJumpscare = "SpiderJumpscare", A90 = "A90", Dread = "Dread", Void = "Void"
@@ -14385,12 +12620,10 @@ Library:OnUnload(function()
 	for Key, OriginalName in ModuleRestores do
 		if Modules[Key] then Modules[Key].Name = OriginalName end
 	end
-
 	FakeEvents.Screech:Destroy()
 	FakeEvents.Screech_Real.Parent = RemotesFolder
 	FakeEvents.Shade:Destroy()
 	FakeEvents.Shade_Real.Parent = RemotesFolder
-
 	if FakeEvents.A90_Real then
 		FakeEvents.A90:Destroy()
 		FakeEvents.A90_Real.Parent = RemotesFolder
@@ -14399,16 +12632,13 @@ Library:OnUnload(function()
 		FakeEvents.Surge:Destroy()
 		FakeEvents.Surge_Real.Parent = RemotesFolder
 	end
-
 	Globals.SeekNodesFolder:Destroy()
 	Globals.RoomsNodesFolder:Destroy()
 	Globals.ManipulateBody:Destroy()
 	if Globals.NextDoorPathFolder then Globals.NextDoorPathFolder:Destroy() end
 	if DoorNumberLabel then DoorNumberLabel:Destroy() end
-
 	local OldAmbient = CurrentRooms:FindFirstChild(tostring(LocalPlayer:GetAttribute("CurrentRoom"))):GetAttribute("Ambient")
 	Services.TweenService:Create(Services.Lighting, TweenInfo.new(0.2, Enum.EasingStyle.Exponential), { Ambient = OldAmbient }):Play()
-
 	for _, Prompt in Objects.Prompts do
 		if FakePrompts[Prompt] then
 			FakePrompts[Prompt].Parent = Prompt.Parent
@@ -14420,162 +12650,122 @@ Library:OnUnload(function()
 			Prompt.MaxActivationDistance = Prompt:GetAttribute("MaxActivationDistance_Old") or Prompt.MaxActivationDistance
 		end
 	end
-
 	Character:SetAttribute("CanJump",  OldJump)
 	Character:SetAttribute("CanSlide", OldSlide)
-
 	for _, Object in Services.Workspace:GetDescendants() do
 		task.spawn(function() Functions.RemoveESP(Object) end)
 	end
-
 	Humanoid.WalkSpeed  = Functions.GetCurrentSpeed()
 	Humanoid.JumpPower  = 5
 	Humanoid.HipHeight  = 2.367
-
 	local BaseY = 0.18
 	Collision.Position          = RootPart.Position + Vector3.new(0, BaseY, 0)
 	CollisionPart.Position      = RootPart.Position + Vector3.new(0, BaseY, 0)
 	CollisionPartClone.Position = RootPart.Position + Vector3.new(0, BaseY, 0)
-
 	if Collision:FindFirstChild("CollisionCrouch") then
 		Collision.CollisionCrouch.Position = RootPart.Position + Vector3.new(0, -0.982, 0)
 	end
-
 	CollisionClone:Destroy()
 	CollisionPartClone:Destroy()
 	Abysall.ESPLibrary:Unload()
-
 	if Main_Game then
 		Main_Game.fovtarget   = 70
 		Main_Game.spring.Speed = 8
 		Main_Game.tooloffset   = Vector3.zero
 	end
-
-	if Globals.OriginalGetMoveVector then 
+	if Globals.OriginalGetMoveVector then
 		local Controls = require(LocalPlayer.PlayerScripts.PlayerModule):GetControls()
 		Controls.GetMoveVector = Globals.OriginalGetMoveVector
 	end
-	
 	getgenv().Abysall = nil
 	shared.Hastelepasta = false
 end)
-
-
-
 local AbysallFPSHooked = {}
-
 local function AbysallFPSVisible(Object)
 	if not Object or not Object.Parent then
 		return false
 	end
-
 	if not Object:IsA("TextLabel") or not Object.Visible then
 		return false
 	end
-
 	local Current = Object.Text
 	return typeof(Current) == "string" and Current:match("%d") ~= nil and Current:match("FPS") ~= nil
 end
-
 local function AbysallApplyFPSPrefix(Object, State)
 	if State.Applying then
 		return
 	end
-
 	if not AbysallFPSVisible(Object) then
 		return
 	end
-
 	local NewText = Object.Text
 	if typeof(NewText) ~= "string" then
 		return
 	end
-
 	if not NewText:match("FPS") or NewText:find("Abysall") then
 		return
 	end
-
 	State.Applying = true
 	Object.Text = "Abysall | " .. NewText
 	State.Applying = false
 end
-
 local function AbysallTryHookFPSLabel(Object)
 	if not Object or not Object:IsA("TextLabel") or AbysallFPSHooked[Object] then
 		return
 	end
-
 	local Name = Object.Name
 	local Current = Object.Text
 	local NameHit = typeof(Name) == "string"
 		and (Name:match("FPS") or Name:match("Ping") or Name:match("Watermark") or Name:match("Stats"))
 	local TextHit = typeof(Current) == "string" and Current:match("FPS")
-
 	if not NameHit and not TextHit then
 		return
 	end
-
 	AbysallFPSHooked[Object] = true
-
 	local State = { Applying = false }
-
 	local TextConn = Object:GetPropertyChangedSignal("Text"):Connect(function()
 		AbysallApplyFPSPrefix(Object, State)
 	end)
-
 	local VisibleConn = Object:GetPropertyChangedSignal("Visible"):Connect(function()
 		AbysallApplyFPSPrefix(Object, State)
 	end)
-
 	Object.Destroying:Once(function()
 		TextConn:Disconnect()
 		VisibleConn:Disconnect()
 		AbysallFPSHooked[Object] = nil
 	end)
-
 	AbysallApplyFPSPrefix(Object, State)
 end
-
 local AbysallFPSRootsHooked = {}
-
 local function AbysallScanFPSRoot(Root)
 	if not Root then
 		return
 	end
-
 	for _, Desc in ipairs(Root:GetDescendants()) do
 		AbysallTryHookFPSLabel(Desc)
 	end
 end
-
 local function AbysallWatchFPSRoot(Root)
 	if not Root or AbysallFPSRootsHooked[Root] then
 		return
 	end
-
 	AbysallFPSRootsHooked[Root] = Root.DescendantAdded:Connect(function(Desc)
 		AbysallTryHookFPSLabel(Desc)
 	end)
-
 	AbysallScanFPSRoot(Root)
 end
-
 AbysallWatchFPSRoot(Services.CoreGui)
 AbysallWatchFPSRoot(GetHiddenContainer())
-
 task.delay(3, AbysallScanFPSRoot, Services.CoreGui)
 task.delay(3, AbysallScanFPSRoot, GetHiddenContainer())
 task.delay(20, function()
 	AbysallScanFPSRoot(Services.CoreGui)
 	AbysallScanFPSRoot(GetHiddenContainer())
 end)
--- MainUI 未就绪时不再阻塞加载卡收尾，保证面板仍可召唤
 if Globals.MainUI then
 	Abysall.Interface.ApplySettingsTab(Window)
 	Functions.Notify({ Title = "加载成功，用时 " .. math.floor((tick() - LoadStart) * 1000) / 1000 .. " 秒" , Body = "按 " .. tostring(Options.MenuKeybind.Value) .. " 键开关 UI"})
 end
-
--- ===== 加载动画收尾 =====
 IslandAPI.API.FlushNav()
 IslandAPI.API.SetLoaderProgress(1, "加载完成", "按 RightControl 打开面板")
 IslandAPI.API.FeaturesReady()
