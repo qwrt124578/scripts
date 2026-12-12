@@ -2567,7 +2567,7 @@ local CFG = {
             prompts = { "take", "grab", "pick", "collect", "steal" },
         },
         monster = {
-            on = true, color = Color3.fromRGB(255, 62, 62), max = 40,
+            on = true, color = Color3.fromRGB(255, 62, 62), max = 20,
             tags = { "monster", "ape", "ghost", "entity", "experiment", "subject",
                      "smiler", "hunter", "beast", "creature", "infected", "mutant",
                      "lurker", "sandman", "ashy", "scar", "lost" },
@@ -2594,9 +2594,16 @@ local CFG = {
         Sell = true,
         SellRange = 20,
         Tick = 0.5,
+        FireCooldown = 0.3,   -- 同一 prompt 两次触发最小间隔，避免重复同步等待
+        UseNativeFire = true, -- 关闭后改用 InputHoldBegin/End 模拟，排查执行器原生触发同步阻塞
     },
 
-    TP = { OffsetY = 3 },
+    TP = {
+        Enabled = true,       -- 总开关：反作弊拉回/瞬移掉帧严重时可关，只留 ESP
+        OffsetY = 3,
+        Cooldown = 0.25,      -- 两次 TP 最小间隔（秒），避免瞬移刷帧
+        MaxPerCycle = 14,     -- 单轮采集 TP 次数上限，防止死循环瞬移
+    },
 
     Alert = { Enabled = true, Range = 60 },
 
@@ -3438,17 +3445,39 @@ end
 local lastAct = 0
 local lastTPPos, lastTPTime = nil, 0
 
+-- TP 安全护栏：开关 + 冷却 + 单轮次数上限（反作弊拉回/瞬移刷帧时不盲目连跳）
+local lastTPAt, cycleTPs = 0, 0
+local function tpAllowed(now)
+    if not CFG.TP.Enabled then return false end
+    if cycleTPs >= CFG.TP.MaxPerCycle then return false end
+    if now - lastTPAt < CFG.TP.Cooldown then return false end
+    return true
+end
+local function markTP(now)
+    lastTPAt = now
+    cycleTPs = cycleTPs + 1
+end
+
+-- prompt 触发冷却表（弱表，随对象回收）
+local promptCd = setmetatable({}, { __mode = "k" })
+
 local function firePrompt(prompt)
     if not prompt or not prompt.Enabled then
         return false
     end
-    if fireproximityprompt then
+    local now = os.clock()
+    local last = promptCd[prompt] or 0
+    if now - last < CFG.Auto.FireCooldown then
+        return false
+    end
+    promptCd[prompt] = now
+    if CFG.Auto.UseNativeFire and fireproximityprompt then
         pcall(fireproximityprompt, prompt)
         return true
     end
     pcall(function()
         prompt:InputHoldBegin()
-        task.wait(prompt.HoldDuration)
+        task.wait(math.max(tonumber(prompt.HoldDuration) or 0.1, 0.05) + 0.1)
         prompt:InputHoldEnd()
     end)
     return true
@@ -3544,6 +3573,10 @@ local function teleportTo(cat)
     if not root then
         return false
     end
+    local now = os.clock()
+    if not tpAllowed(now) then
+        return false
+    end
     local camPos = Camera.CFrame.Position
     local cands = {}
     for inst, e in pairs(Reg[cat]) do
@@ -3570,6 +3603,7 @@ local function teleportTo(cat)
     end
     pick = pick or cands[1].entry
 
+    markTP(now)
     root.CFrame = CFrame.new(pick.part.Position + Vector3.new(0, CFG.TP.OffsetY, 0))
     lastTPPos = pick.part.Position
     lastTPTime = os.clock()
@@ -4333,6 +4367,11 @@ local function tpToPart(part)
     if not root then
         return false
     end
+    local now = os.clock()
+    if not tpAllowed(now) then
+        return false
+    end
+    markTP(now)
     root.CFrame = CFrame.new(part.Position + Vector3.new(0, CFG.TP.OffsetY, 0))
     return true
 end
@@ -4354,15 +4393,7 @@ local function collectAt(part)
     end
     local beforeTools = toolCount()
     local beforeStats = statSum()
-    if type(fireproximityprompt) == "function" then
-        firePrompt(prompt)
-    else
-        pcall(function()
-            prompt:InputHoldBegin()
-            task.wait(math.max(tonumber(prompt.HoldDuration) or 0.1, 0.05) + 0.1)
-            prompt:InputHoldEnd()
-        end)
-    end
+    firePrompt(prompt)
     task.wait(0.3)
     -- 真的捡到才计入待售：prompt 被消耗 / 拿到工具 / leaderstats 数值增长
     if prompt.Enabled == false then
@@ -4430,6 +4461,7 @@ startFarm = function()
         while farmRunning and cycles < 500 do
             cycles = cycles + 1
             local visited = {}
+            cycleTPs = 0
             local collected = 0
             local pending = 0
             local attempts = 0
