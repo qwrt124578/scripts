@@ -1,3 +1,8 @@
+-- 2026-12-12 防卡死版：
+--  1) 关闭启动时阻塞式 game:HttpGet 拉图（国内连 GitHub raw 会卡主线程）；
+--  2) 全图扫描移出 RenderStepped，改 task.spawn + 自适应降频；
+--  3) 去掉每周期 Workspace:GetDescendants()，改分片遍历 + 6s 缓存；
+--  4) 修 addEntry 的 O(n²) 计数、entryValid 加 0.5s 缓存。
 local IslandAPI = (function()
 
 -- BCNK 品牌（构建时注入）
@@ -59,6 +64,10 @@ for _, guiObj in ipairs(PlayerGui:GetChildren()) do
 end
 
 --==================== 图片资源（下载失败回退内置） ====================
+-- 远程图默认关闭：game:HttpGet 是同步阻塞调用，GitHub raw 连不上时会把
+-- 整个客户端主线程挂住（用户看到的就是执行后卡死）。需要背景图再改 true。
+local ALLOW_REMOTE_IMAGE = false
+
 local function resolveImageAsset(url, key)
 	local assetApi = getcustomasset or getsynasset
 	if not (makefolder and writefile and assetApi) then
@@ -75,8 +84,16 @@ local function resolveImageAsset(url, key)
 	if not okFolder then return FALLBACK_ASSET end
 
 	if not isfile(path) then
-		local okHttp, body = pcall(function() return game:HttpGet(url) end)
-		if not okHttp or typeof(body) ~= "string" or #body < 100 then
+		if not ALLOW_REMOTE_IMAGE then
+			return FALLBACK_ASSET
+		end
+		local req = (syn and syn.request) or http_request or request
+		local body
+		if req then
+			local okReq, res = pcall(req, { Url = url, Method = "GET" })
+			if okReq and type(res) == "table" then body = res.Body end
+		end
+		if type(body) ~= "string" or #body < 100 then
 			return FALLBACK_ASSET
 		end
 		if not pcall(writefile, path, body) then
@@ -2921,6 +2938,7 @@ local function bfs(root, maxDepth, budget)
     while head <= #queue do
         local node = queue[head]
         head = head + 1
+        if head % 400 == 0 then task.wait() end
         visited = visited + 1
         if visited > budget then
             break
@@ -3083,6 +3101,8 @@ end
 
 -- ============================ 4. ESP ======================================
 Reg = { item = {}, sell = {}, shop = {}, monster = {}, exit = {}, submap = {} }
+-- 各类别条目数：原先 addEntry 每次 pairs 现数一遍，条目一多就是 O(n^2)
+local RegCount = { item = 0, sell = 0, shop = 0, monster = 0, exit = 0, submap = 0 }
 
 local espFolder = Instance.new("Folder")
 espFolder.Name = "FATAL_SCAN_ESP"
@@ -3149,10 +3169,7 @@ local function addEntry(cat, inst, anchor, extra, tag, opts)
         return
     end
     local cfg = CFG.Cat[cat]
-    local n = 0
-    for _ in pairs(reg) do
-        n = n + 1
-    end
+    local n = RegCount[cat] or 0
     if n >= cfg.max then
         return
     end
@@ -3164,6 +3181,7 @@ local function addEntry(cat, inst, anchor, extra, tag, opts)
         entry.hl = makeHighlight(inst, cfg.color)
     end
     reg[inst] = entry
+    RegCount[cat] = n + 1
 end
 
 local lastRecord = 0
@@ -3177,6 +3195,7 @@ end
 -- 第一轮：结构分类
 local function scanStructure(nodes, nameSet, seen)
     for i = 1, #nodes do
+        if i % 300 == 0 then task.wait() end
         local node = nodes[i]
         local inst = node.inst
         local cat, prompt, parts = classify(inst, node.depth, nameSet)
@@ -3224,12 +3243,41 @@ local function coveredByModel(seenCat, part)
 end
 
 -- 第二轮：prompt 反查（不依赖命名/层级），顺带清理"一排矿"的容器条目
+-- 全图 GetDescendants 一次几百 ms，原来每个扫描周期都跑 → 主线程持续卡死。
+-- 改成后台分片遍历 + 6 秒缓存，遍历时每 800 个节点让出一帧。
+local promptPool, promptPoolAt = nil, 0
+local function collectPrompts()
+    local now = os.clock()
+    if promptPool and (now - promptPoolAt) < 6 then
+        return promptPool
+    end
+    local out = {}
+    local stack = { Workspace }
+    local seenN = 0
+    while #stack > 0 do
+        local node = table.remove(stack)
+        local kids = node:GetChildren()
+        for i = 1, #kids do
+            stack[#stack + 1] = kids[i]
+        end
+        if node:IsA("ProximityPrompt") then
+            out[#out + 1] = node
+        end
+        seenN = seenN + 1
+        if seenN % 800 == 0 then task.wait() end
+        if seenN > 120000 then break end
+    end
+    promptPool, promptPoolAt = out, os.clock()
+    return out
+end
+
 local function scanPrompts(seen)
-    local all = Workspace:GetDescendants()
+    local all = collectPrompts()
     local cap = math.min(#all, 40000)
     local itemParents = {}
 
     for i = 1, cap do
+        if i % 500 == 0 then task.wait() end
         local d = all[i]
         if d:IsA("ProximityPrompt") and d.Enabled ~= false then
             local part = d.Parent
@@ -3290,6 +3338,7 @@ local function scanPrompts(seen)
             if e.bb then e.bb:Destroy() end
             if e.hl then e.hl:Destroy() end
             Reg.item[model] = nil
+            RegCount.item = math.max((RegCount.item or 1) - 1, 0)
             seen.item[model] = nil
         end
     end
@@ -3298,10 +3347,12 @@ end
 local function scanAll()
     LAST_ERR = ""
     local nodes = bfs(Workspace, CFG.Scan.MaxDepth, CFG.Scan.Budget)
+    task.wait()
     local seen = { item = {}, sell = {}, shop = {}, monster = {}, exit = {}, submap = {} }
     local nameSet = {}
 
     for i = 1, #nodes do
+        if i % 800 == 0 then task.wait() end
         local n = tostring(nodes[i].inst.Name)
         nameSet[string.lower(n)] = true
         nameSet[string.gsub(normName(n), "%s+", "")] = true
@@ -3324,6 +3375,7 @@ local function scanAll()
                     if entry.bb then entry.bb:Destroy() end
                     if entry.hl then entry.hl:Destroy() end
                     Reg[cat][inst] = nil
+                    RegCount[cat] = math.max((RegCount[cat] or 1) - 1, 0)
                 end
             end
         end
@@ -3469,15 +3521,21 @@ local function hasLivePrompt(inst)
     return any, live
 end
 
+-- 每个条目现场递归找 prompt 太贵（几百条 × 0.15s 一次），加 0.5s 缓存
+local validCache = setmetatable({}, { __mode = "k" })
 entryValid = function(inst)
     if not inst or not inst.Parent then
         return false
     end
-    local any, live = hasLivePrompt(inst)
-    if any then
-        return live
+    local c = validCache[inst]
+    local t = os.clock()
+    if c and (t - c.t) < 0.5 then
+        return c.v
     end
-    return true
+    local any, live = hasLivePrompt(inst)
+    local v = (not any) or live
+    validCache[inst] = { t = t, v = v }
+    return v
 end
 
 local function teleportTo(cat)
@@ -3793,6 +3851,7 @@ local function detectPlaceIds()
     local nodes = Workspace:GetDescendants()
     local cap = math.min(#nodes, 12000)
     for i = 1, cap do
+        if i % 500 == 0 then task.wait() end
         local inst = nodes[i]
         local okA, attrs = pcall(function()
             return inst:GetAttributes()
@@ -4534,6 +4593,9 @@ setStatus = function(text)
     if statusEl then statusEl:SetContent(text) end
 end
 local lastScan, lastList, lastLabel, lastVis, lastClock = 0, 0, 0, 0, 0
+-- 扫描从渲染线程挪走：RenderStepped 只做轻量调度，重活丢给 task.spawn
+local scanBusy = false
+local scanInterval = math.max(CFG.Scan.Interval or 1.2, 2.5)
 
 RunService.RenderStepped:Connect(function()
     local now = os.clock()
@@ -4546,23 +4608,38 @@ RunService.RenderStepped:Connect(function()
         espFolder.Parent = Camera
     end
 
-    if now - lastScan >= CFG.Scan.Interval then
+    if not scanBusy and now - lastScan >= scanInterval then
         lastScan = now
-        pcall(scanAll)
-        pcall(refreshNearest)
+        scanBusy = true
+        task.spawn(function()
+            local t0 = os.clock()
+            local ok = pcall(scanAll)
+            local cost = os.clock() - t0
+            -- 单次扫描超 0.35s 说明图太大/机器太弱：拉长间隔，避免反复卡顿
+            if cost > 0.35 then
+                scanInterval = math.min(scanInterval * 1.6, 9)
+            elseif cost < 0.09 then
+                scanInterval = math.max(scanInterval * 0.92, 2.5)
+            end
+            if ok then
+                pcall(refreshNearest)
+                pcall(refreshList)
+            end
+            scanBusy = false
+        end)
     end
 
-    if now - lastList >= 0.3 then
+    if now - lastList >= 0.5 then
         lastList = now
         pcall(refreshList)
     end
 
-    if now - lastLabel >= 0.15 then
+    if now - lastLabel >= 0.25 then
         lastLabel = now
         pcall(updateLabels)
     end
 
-    if now - lastVis >= 0.08 then
+    if now - lastVis >= 0.12 then
         lastVis = now
         pcall(updateVisuals)
     end
@@ -4662,8 +4739,12 @@ UserInputService.InputBegan:Connect(function(input, gp)
 	end
 end)
 
-pcall(scanAll)
-pcall(refreshNearest)
-pcall(refreshList)
+-- 首扫延后到 UI 起来之后，避免进图第一秒卡一下
+task.spawn(function()
+	task.wait(0.8)
+	pcall(scanAll)
+	pcall(refreshNearest)
+	pcall(refreshList)
+end)
 
 print("[FATAL APES] 灵动岛 UI 版已加载 | 点顶部胶囊 / F1 开面板 | 视觉·传送·刷钱 三页")
