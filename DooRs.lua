@@ -4550,7 +4550,7 @@ local function initiateFarm()
 						if not dontbring then
 							d:PivotTo(game.Players.LocalPlayer.Character:GetPivot())
 						end
-						found += d:GetAttribute("Value")
+						found = found + (d:GetAttribute("Value"))
 					end
 				end
 				CandyTotalValue = found
@@ -4611,7 +4611,7 @@ local function initiateFarm()
 									else
 										d:PivotTo(Cauldron:WaitForChild("Base").CFrame+Vector3.new(0,6,0))
 									end
-									found += 1
+									found = found + (1)
 								end
 							end
 							Status = "selling/grinding items"
@@ -5139,8 +5139,8 @@ function NotificationLibrary:Notify(TitleText, Desc, Delay)
 		Description.TextSize = 10
 		Description.TextStrokeTransparency = 0.75
 		Description.TextXAlignment = Enum.TextXAlignment.Left
-		NotificationLibrary.LiveNotifications += 1
-		NotificationLibrary.Notifications += 1
+		NotificationLibrary.LiveNotifications = NotificationLibrary.LiveNotifications + (1)
+		NotificationLibrary.Notifications = NotificationLibrary.Notifications + (1)
 		Services.TweenService:Create(
 			Notification,
 			TweenInfo.new(1, Enum.EasingStyle.Exponential),
@@ -5163,7 +5163,7 @@ function NotificationLibrary:Notify(TitleText, Desc, Delay)
 			TweenInfo.new(0.75, Enum.EasingStyle.Exponential, Enum.EasingDirection.In),
 			{ Position = UDim2.new(1, 5, 0, Notification.Position.Y.Offset) }
 		):Play()
-		NotificationLibrary.LiveNotifications -= 1
+		NotificationLibrary.LiveNotifications = NotificationLibrary.LiveNotifications - (1)
 		local NotifId = Notification:GetAttribute("ID")
 		local NotifY = Notification:GetAttribute("CurrentPosition").Y.Offset
 		for _, Object in Container:GetChildren() do
@@ -5430,22 +5430,22 @@ Functions.GetInjuriesSpeed = function()
 end
 Functions.GetCurrentSpeed = function()
 	local Speed = 15
-	Speed += Character:GetAttribute("SpeedBoost") or 0
-	Speed += Character:GetAttribute("SpeedBoostBehind") or 0
-	Speed += Character:GetAttribute("SpeedBoostExtra") or 0
-	Speed += (Floor == "Party" and 10 or 0)
-	Speed += (LiveModifiers:FindFirstChild("PlayerFast") and 3 or 0)
-	Speed += (LiveModifiers:FindFirstChild("PlayerFaster") and 6 or 0)
-	Speed += (LiveModifiers:FindFirstChild("PlayerFastest") and 20 or 0)
-	Speed -= (LiveModifiers:FindFirstChild("PlayerSlow") and 3 or 0)
-	Speed -= (LiveModifiers:FindFirstChild("PlayerSlowHealth") and Functions.GetInjuriesSpeed() or 0)
+	Speed = Speed + (Character:GetAttribute("SpeedBoost") or 0)
+	Speed = Speed + (Character:GetAttribute("SpeedBoostBehind") or 0)
+	Speed = Speed + (Character:GetAttribute("SpeedBoostExtra") or 0)
+	Speed = Speed + ((Floor == "Party" and 10 or 0))
+	Speed = Speed + ((LiveModifiers:FindFirstChild("PlayerFast") and 3 or 0))
+	Speed = Speed + ((LiveModifiers:FindFirstChild("PlayerFaster") and 6 or 0))
+	Speed = Speed + ((LiveModifiers:FindFirstChild("PlayerFastest") and 20 or 0))
+	Speed = Speed - ((LiveModifiers:FindFirstChild("PlayerSlow") and 3 or 0))
+	Speed = Speed - ((LiveModifiers:FindFirstChild("PlayerSlowHealth") and Functions.GetInjuriesSpeed() or 0))
 	if Functions.IsCrouching() then
 		if LiveModifiers:FindFirstChild("PlayerCrouchSlow") then
-			Speed -= 8
+			Speed = Speed - (8)
 		elseif LiveModifiers:FindFirstChild("PlayerSlow") then
-			Speed -= 8
+			Speed = Speed - (8)
 		else
-			Speed -= 5
+			Speed = Speed - (5)
 		end
 	end
 	return Speed
@@ -6170,7 +6170,7 @@ Toggles.SkipSeekHotel:OnChanged(function(Value)
 			lastTriggerRoom = triggerRoom
 			local roomNum = triggerRoom
 			while Toggles.SkipSeekHotel.Value and Floor == "Hotel" do
-				roomNum += 1
+				roomNum = roomNum + (1)
 				print("looking for room", roomNum)
 				local room
 				repeat
@@ -7428,7 +7428,7 @@ task.spawn(function()
 			local roomCount = 0
 			for _, child in ipairs(currentRooms:GetChildren()) do
 				if tonumber(child.Name) then
-					roomCount += 1
+					roomCount = roomCount + (1)
 				end
 			end
 			if roomCount > 0 and (lastCheckedRoomCount == 0 or roomCount - lastCheckedRoomCount >= 10) then
@@ -7440,7 +7440,7 @@ task.spawn(function()
 	end
 end)
 local function StopTimeShower()
-	TimeShowerToken += 1
+	TimeShowerToken = TimeShowerToken + (1)
 	if TimeShowerConnection then
 		TimeShowerConnection:Disconnect()
 		TimeShowerConnection = nil
@@ -7654,7 +7654,7 @@ Toggles.ForgetMeNotSolver:OnChanged(function(Value)
 	end
 	table.clear(ForgetMeNotProcessing)
 	table.clear(ForgetMeNotNotified)
-	ForgetMeNotToken += 1
+	ForgetMeNotToken = ForgetMeNotToken + (1)
 	if not Value then
 		return
 	end
@@ -8225,7 +8225,7 @@ Toggles.MeldRemover:OnChanged(function(State)
 end)
 local StairwellLandingToken = 0
 Toggles.StairwellLandingSpam:OnChanged(function(Value)
-	StairwellLandingToken += 1
+	StairwellLandingToken = StairwellLandingToken + (1)
 	if not Value then
 		return
 	end
@@ -8525,7 +8525,7 @@ Toggles.OrbitDroppedItems:OnChanged(function(OrbitDroppedItemsEnabled)
 			end
 		end
 		if OrbitDroppedItemsCurrentTime < OrbitDroppedItemsPauseUntil then return end
-		OrbitDroppedItemsAngle += OrbitDroppedItemsDeltaTime * OrbitDroppedItemsSpeedValue
+		OrbitDroppedItemsAngle = OrbitDroppedItemsAngle + (OrbitDroppedItemsDeltaTime * OrbitDroppedItemsSpeedValue)
 		for OrbitDroppedItemsIndex, OrbitDroppedItemsObject in ipairs(OrbitDroppedItemsList) do
 			local OrbitDroppedItemsObjectAngle = OrbitDroppedItemsAngle + ((OrbitDroppedItemsIndex - 1) / OrbitDroppedItemsCount) * math.pi * 2
 			local OrbitDroppedItemsOffset = Vector3.new(
@@ -8666,7 +8666,7 @@ Toggles.DroppedItemValue:OnChanged(function(DroppedItemValue)
 			local DroppedItemValueTotalItems = 0
 			for DroppedItemValueDrop in pairs(DroppedItemValueCountedDrops) do
 				if DroppedItemValueDrop.Parent == DroppedItemValueWorkspaceDrops then
-					DroppedItemValueTotalItems += 1
+					DroppedItemValueTotalItems = DroppedItemValueTotalItems + (1)
 				end
 			end
 			DroppedItemValueCoinText.Text = "Items: " .. DroppedItemValueTotalItems
@@ -8682,9 +8682,9 @@ Groupboxes.Utility_Path = Tabs.Utility:AddRightGroupbox("下一扇门路径副�
 local function UtilityFormatDoorNumber(RoomNumber)
 	local Num = (tonumber(RoomNumber) or 0) + 1
 	if Floor == "Mines" then
-		Num += 100
+		Num = Num + (100)
 	elseif Floor == "Backdoor" then
-		Num -= 50
+		Num = Num - (50)
 	end
 	return tostring(Num)
 end
@@ -8766,7 +8766,7 @@ local function ClearNextDoorPath()
 	end
 end
 Toggles.NextDoorPathESP:OnChanged(function(Value)
-	NextDoorPathToken += 1
+	NextDoorPathToken = NextDoorPathToken + (1)
 	ClearNextDoorPath()
 	if not Value then return end
 	local Token = NextDoorPathToken
@@ -8799,7 +8799,7 @@ Toggles.NextDoorPathESP:OnChanged(function(Value)
 						local PreviousAttachment = nil
 						local NodeCount = 0
 						for _, Waypoint in ipairs(Path:GetWaypoints()) do
-							NodeCount += 1
+							NodeCount = NodeCount + (1)
 							if NodeCount > 300 then break end
 							local Node = Instance.new("Part")
 							Node.Anchored = true
@@ -9189,7 +9189,7 @@ Groupboxes.Exploits_Delete:AddButton({
 		local function Sweep(Root)
 			if Root.Name == Target then
 				Root:Destroy()
-				Count += 1
+				Count = Count + (1)
 			end
 			for _, Child in ipairs(Root:GetChildren()) do
 				Sweep(Child)
@@ -12207,12 +12207,12 @@ if not Functions.FirePrompt then
 			end)
 			local FiredConn = Prompt.Triggered:Connect(function() Fired = true end)
 			local T1 = 0
-			while not Shown and T1 < 5 do T1 += 1 task.wait() end
+			while not Shown and T1 < 5 do T1 = T1 + (1) task.wait() end
 			local T2 = 0
 			while not Fired and T2 < 5 do
 				Prompt:InputHoldBegin()
 				Prompt:InputHoldEnd()
-				T2 += 1 task.wait()
+				T2 = T2 + (1) task.wait()
 			end
 			Prompt.MaxActivationDistance = OldDist
 			Prompt.Enabled = OldEnable
@@ -12550,7 +12550,7 @@ Connections.Cleaner = Services.RunService.Heartbeat:Connect(function()
 					if Pos then table.remove(Connections, Pos) end
 				end
 			end
-			I -= 1
+			I = I - (1)
 		end
 	end
 end)
