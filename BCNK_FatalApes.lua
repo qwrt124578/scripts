@@ -63,49 +63,144 @@ for _, guiObj in ipairs(PlayerGui:GetChildren()) do
 	end
 end
 
---==================== 图片资源（下载失败回退内置） ====================
--- 远程图默认关闭：game:HttpGet 是同步阻塞调用，GitHub raw 连不上时会把
--- 整个客户端主线程挂住（用户看到的就是执行后卡死）。需要背景图再改 true。
-local ALLOW_REMOTE_IMAGE = false
+--==================== 图片资源（本地缓存优先 / 远程异步回填，主流程零阻塞） ====================
+-- 卡死原因：原版在脚本顶层同步 game:HttpGet 拉 raw.githubusercontent 的图，
+-- 该域名在国内经常长时间无响应，而 HttpGet 本身不给超时，整条加载线程就死等，
+-- 表现为“执行后一直卡在加载”。现在改成：建 UI 时只读本地缓存，没有就立刻用内置图；
+-- 远程下载丢到独立线程，什么时候回来什么时候换图，永远不挡主流程。
+local ENABLE_REMOTE_IMAGES = true   -- 想彻底断网改成 false
+local IMAGE_TIMEOUT = 8             -- 单次下载超过这个秒数只记日志，不再等它
+local IMAGE_RETRY = 1               -- 失败重试次数
+local IMAGE_DIR = "BNCK"
+local IMAGE_EXTS = { ".png", ".jpg", ".jpeg", ".webp" }
 
-local function resolveImageAsset(url, key)
-	local assetApi = getcustomasset or getsynasset
-	if not (makefolder and writefile and assetApi) then
-		return FALLBACK_ASSET
+local imageAssetCache = {}
+local imageFetching = {}
+local imageAssetByUrl = {}
+
+local function imageAssetApi()
+	return getcustomasset or getsynasset
+end
+
+local function imageDirReady()
+	if type(isfolder) ~= "function" or type(makefolder) ~= "function" then
+		return false
 	end
-	local dir = "BNCK"
-	local path = dir .. "/" .. key .. ".png"
+	if isfolder(IMAGE_DIR) then
+		return true
+	end
+	return pcall(makefolder, IMAGE_DIR)
+end
 
-	local okFolder = pcall(function()
-		if not isfolder(dir) then
-			makefolder(dir)
+local function imageExtFor(url)
+	local ext = tostring(url or ""):match("%.(%a+)%s*$")
+	ext = ext and ("." .. ext:lower()) or ".png"
+	for _, e in ipairs(IMAGE_EXTS) do
+		if e == ext then
+			return ext
+		end
+	end
+	return ".png"
+end
+
+-- 只读本地：不联网、不写盘
+local function localImageAsset(key)
+	local cached = imageAssetCache[key]
+	if cached then
+		return cached
+	end
+	local api = imageAssetApi()
+	if not (api and type(isfile) == "function") then
+		return nil
+	end
+	for _, ext in ipairs(IMAGE_EXTS) do
+		local path = IMAGE_DIR .. "/" .. key .. ext
+		if isfile(path) then
+			local ok, asset = pcall(api, path)
+			if ok and typeof(asset) == "string" and asset ~= "" then
+				imageAssetCache[key] = asset
+				return asset
+			end
+		end
+	end
+	return nil
+end
+
+-- 同步取图：只管本地缓存和内置图，绝不阻塞
+local function resolveImageAsset(url, key)
+	return localImageAsset(key) or FALLBACK_ASSET
+end
+
+-- 异步拉图：独立线程下载，成功后写盘并把 asset 回填给控件
+local function queueImageFetch(url, key, apply)
+	if not ENABLE_REMOTE_IMAGES then
+		return
+	end
+	if type(url) ~= "string" or not url:match("^https?://") then
+		return
+	end
+	if imageAssetCache[key] then
+		if apply then
+			pcall(apply, imageAssetCache[key])
+		end
+		return
+	end
+	if imageAssetByUrl[url] then
+		if apply then
+			pcall(apply, imageAssetByUrl[url])
+		end
+		return
+	end
+	if imageFetching[key] then
+		return
+	end
+	if not (imageDirReady() and type(writefile) == "function" and imageAssetApi()) then
+		return
+	end
+
+	imageFetching[key] = true
+	local ext = imageExtFor(url)
+	local path = IMAGE_DIR .. "/" .. key .. ext
+
+	-- 看门狗：只负责提示，下载线程被 HttpGet 拖住也不会影响任何人
+	task.delay((IMAGE_TIMEOUT * (IMAGE_RETRY + 1)) + 2, function()
+		if imageFetching[key] then
+			warn("[BNCK] 背景图仍在等待响应，已继续使用内置图: " .. tostring(key))
 		end
 	end)
-	if not okFolder then return FALLBACK_ASSET end
 
-	if not isfile(path) then
-		if not ALLOW_REMOTE_IMAGE then
-			return FALLBACK_ASSET
+	task.spawn(function()
+		for attempt = 0, IMAGE_RETRY do
+			local body
+			local ok = pcall(function()
+				body = game:HttpGet(url)
+			end)
+			if ok and typeof(body) == "string" and #body > 100 then
+				local saved = pcall(writefile, path, body)
+				local asset = saved and localImageAsset(key) or nil
+				if not asset then
+					local apiOk, a = pcall(imageAssetApi(), path)
+					if apiOk and typeof(a) == "string" and a ~= "" then
+						asset = a
+					end
+				end
+				if asset then
+					imageAssetCache[key] = asset
+					imageAssetByUrl[url] = asset
+					imageFetching[key] = nil
+					if apply then
+						pcall(apply, asset)
+					end
+					return
+				end
+			end
+			if attempt < IMAGE_RETRY then
+				task.wait(1)
+			end
 		end
-		local req = (syn and syn.request) or http_request or request
-		local body
-		if req then
-			local okReq, res = pcall(req, { Url = url, Method = "GET" })
-			if okReq and type(res) == "table" then body = res.Body end
-		end
-		if type(body) ~= "string" or #body < 100 then
-			return FALLBACK_ASSET
-		end
-		if not pcall(writefile, path, body) then
-			return FALLBACK_ASSET
-		end
-	end
-
-	local okAsset, asset = pcall(assetApi, path)
-	if okAsset and typeof(asset) == "string" and asset ~= "" then
-		return asset
-	end
-	return FALLBACK_ASSET
+		imageFetching[key] = nil
+		warn("[BNCK] 背景图下载失败，已使用内置图: " .. tostring(key))
+	end)
 end
 
 --==================== 基础构造helper ====================
@@ -272,6 +367,9 @@ loaderBg.Name = "Background"
 loaderBg.Size = UDim2.new(1, 0, 1, 0)
 loaderBg.BackgroundTransparency = 1
 loaderBg.Image = resolveImageAsset(IMAGES.Loader, "loader")
+queueImageFetch(IMAGES.Loader, "loader", function(asset)
+	loaderBg.Image = asset
+end)
 loaderBg.ScaleType = Enum.ScaleType.Crop
 loaderBg.ZIndex = 0
 loaderBg.Parent = loader
@@ -421,6 +519,9 @@ panelBg.Name = "Background"
 panelBg.Size = UDim2.new(1, 0, 1, 0)
 panelBg.BackgroundTransparency = 1
 panelBg.Image = resolveImageAsset(IMAGES.PanelPool[1], "panel_1")
+queueImageFetch(IMAGES.PanelPool[1], "panel_1", function(asset)
+	panelBg.Image = asset
+end)
 panelBg.ScaleType = Enum.ScaleType.Crop
 panelBg.ZIndex = 0
 panelBg.Parent = panelSurface
